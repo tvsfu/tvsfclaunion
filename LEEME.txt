@@ -1,0 +1,36 @@
+ADMINISTRADOR - APP APARTE
+
+Es un sitio independiente de la pagina publica. Usa la MISMA base de datos
+Firebase (tvsfclaunion-78912), por eso todo se sincroniza solo: lo que
+cambies aqui se ve en la pagina publica sin tocar nada mas.
+
+PUBLICAR (elige una opcion, como un proyecto NUEVO y separado):
+
+  Cloudflare Pages:  Workers & Pages > Create > Pages > Upload assets
+                     Nombre sugerido: tvsfclaunion-admin
+                     Sube el ZIP de esta carpeta.
+  Vercel:            New Project > sube/arrastra esta carpeta
+                     (nombre sugerido: tvsfclaunion-admin)
+
+OBLIGATORIO (si no, el login falla):
+  Firebase Console > Authentication > Settings > Authorized domains >
+  Add domain: la direccion del administrador
+  (ej. tvsfclaunion-admin.pages.dev o tvsfclaunion-admin.vercel.app).
+
+CONFIGURAR:
+  Abre index.html, busca  const SITE_URL  (casi al final) y pon la direccion
+  de tu pagina publica. Es la que abre el boton "Ver pagina".
+  Ahora vale: https://tvsfclaunion.pages.dev/
+
+USO:
+  - Entra con "Continuar con Google" (cuenta launiontvsfc@gmail.com) o con correo y clave.
+    Para otra cuenta administradora: agregala en ADMIN_EMAILS (index.html) y en las reglas de Firebase.
+  - Entra con el correo y la clave de Firebase Authentication (los mismos de antes).
+  - La sesion queda recordada: la proxima vez entra directo al panel.
+  - "Cerrar Sesion" vuelve a la pantalla de acceso.
+  - Esta app no se indexa en Google (noindex) ni guarda cache (sin service worker).
+
+RECOMENDADO (seguridad):
+  En Firebase > Realtime Database > Rules, deja que solo un usuario con sesion
+  pueda ESCRIBIR en "contenido" (".write": "auth != null") y que cualquiera
+  pueda LEER. La proteccion real esta en esas reglas, no en esconder la pagina.

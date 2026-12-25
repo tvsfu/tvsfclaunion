@@ -3,24 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>TV SFC LA UNION - Firebase</title>
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="TV SFC LA UNION">
-    <meta property="og:title" content="TV SFC LA UNION">
-    <meta property="og:description" content="El canal de la Unión: TV, radio y anuncios en vivo">
-    <meta property="og:image" content="https://tvsfclaunion.vercel.app/icons/icon-512.png">
-    <meta name="twitter:card" content="summary_large_image">
+    <title>TV SFC · Administrador</title>
+    <meta name="robots" content="noindex, nofollow, noarchive">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#020617">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="TV SFC">
+    <meta name="apple-mobile-web-app-title" content="TV SFC Admin">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" href="/icons/icon-192.png">
     
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.7/hls.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
@@ -505,24 +501,27 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 .mp-stage:fullscreen[data-n="2"] .player-wrapper video, .mp-stage:fullscreen[data-n="3"] .player-wrapper video, .mp-stage:fullscreen[data-n="4"] .player-wrapper video { object-fit: contain; }
 }
 </style>
-<style id="anuncios-carrusel">
-/* ANUNCIOS en carrusel: se ve un anuncio a la vez y se desliza para ver el siguiente */
-.anuncios-grid { display: flex; grid-template-columns: none; gap: 12px; max-height: none; overflow-x: auto; overflow-y: hidden; padding-right: 0; position: relative; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-.anuncios-grid::-webkit-scrollbar { display: none; }
-.anuncios-grid > .anuncio-card { flex: 0 0 100%; min-width: 0; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; }
-.anuncio-pager { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0 6px; }
-.anuncio-pager .ap-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,0,0.35); color: #fff; font-size: 1.2rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
-.anuncio-pager .ap-btn:disabled { opacity: 0.35; cursor: default; }
-.anuncio-pager .ap-btn:active:not(:disabled) { transform: scale(0.92); }
-.anuncio-pager .ap-count { font-size: 0.85rem; opacity: 0.9; min-width: 52px; text-align: center; color: var(--text-card, #fff); }
-.anuncio-pager .ap-dots { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; max-width: 55%; }
-.anuncio-pager .ap-dot { width: 8px; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.4); border: 0; padding: 0; cursor: pointer; transition: width .2s, background .2s; }
-.anuncio-pager .ap-dot.on { width: 20px; background: var(--primary, #fff); }
+<style id="admin-app">
+/* App del administrador: solo se muestran el login y el panel */
+body > *:not(#adminPanel):not(#loginModal):not(#toast-container):not(script):not(style):not(noscript) { display: none !important; }
+#adminPanel { z-index: 2500; }
 </style>
 </head>
 <body>
 <div id="toast-container"></div>
 
+<div id="loginModal" class="custom-modal-overlay">
+    <div class="custom-modal" style="text-align:center;">
+        <h3 style="color:var(--primary)">🔐 Acceso Administrador</h3>
+        <p style="color:#94a3b8;font-size:.85rem;margin:0 0 12px">Los cambios que hagas aquí se publican al instante en la página.</p>
+        <button onclick="loginGoogle()" class="btn" style="width:100%; background:#fff; color:#1f2937; display:flex; align-items:center; justify-content:center; gap:10px; font-weight:600;"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continuar con Google</button>
+        <div style="display:flex; align-items:center; gap:8px; margin:14px 0; color:#64748b; font-size:.8rem;"><span style="flex:1; height:1px; background:#334155"></span>o con correo<span style="flex:1; height:1px; background:#334155"></span></div>
+        <input type="email" id="adminEmailInput" class="admin-input" placeholder="Correo del administrador" autocomplete="username">
+        <input type="password" id="adminPassInput" class="admin-input" placeholder="Contraseña" autocomplete="current-password">
+        <button onclick="attemptLogin()" class="btn" style="width:100%">Entrar</button>
+        <button onclick="location.href=SITE_URL" class="btn btn-gray" style="width:100%; margin-top:10px; background:#64748b; color:white;">🌐 Ir a la página</button>
+    </div>
+</div>
 
 
 <div class="topbar-nav" id="topbarNav">
@@ -560,6 +559,7 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
     <button class="topbar-link" data-target="anunciosCristianos">Anun. Cristianos</button>
     <button class="topbar-link" data-target="anunciosCatolicos">Anun. Católicos</button>
     <button class="topbar-link" data-target="contacto">🛒 Adquirir servicio</button>
+    <button class="topbar-link" onclick="openLogin()" style="background:#334155; border-color:#475569;">🛠️ Admin</button>
 </div>
 
 <section id="inicio">
@@ -1691,6 +1691,307 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
     <div id="lightboxCaption" style="display:none"></div>
 </div>
 
+<div id="adminPanel">
+    <div class="admin-container">
+        <h2 style="color:var(--primary)">⚙️ Panel de Administración</h2>
+        <div class="firebase-status" id="adminFirebaseStatus">✅ Conectado a Firebase</div>
+        <button class="btn btn-danger" onclick="cerrarSesion()" style="margin-bottom:20px">Cerrar Sesión</button>
+        <button class="btn" onclick="ocultarPanel()" style="margin-bottom:20px; background:#3b82f6; color:white; padding:5px 10px; font-size:0.8rem;">👁️ Ver página</button>
+        <hr style="border-color:#334155">
+        
+        <div class="admin-sec open">
+            <div class="admin-sec-head" onclick="toggleAdminSec(this)"><h3 id="formTitle">Agregar Contenido</h3><span class="admin-sec-arrow">▾</span></div>
+            <div class="admin-sec-body">
+        <select id="categoria" class="admin-select" onchange="toggleTipoStream()">
+            <option value="">Seleccionar Categoría</option>
+            <option value="canales">Canales Nacionales</option>
+            <option value="canalesInt">Canales Internacionales</option>
+            <option value="canalesDeportes">Canales De Deportes Nacional</option>
+            <option value="canalesDeportesInt">Canales De Deportes Internacional</option>
+            <option value="canalesReligiosoNac">Canales Religioso Nacional</option>
+            <option value="canalesReligiosoInt">Canales Religioso Internacional</option>
+            <option value="canalesMusic">Canales de Música 24/7</option>
+            <option value="canalesInfantil">Canales Infantiles</option>
+            <option value="canalesNavidad">Navidad 24/7</option>
+            <option value="radio">Emisoras Nacionales</option>
+            <option value="radioInt">Emisoras Internacionales</option>
+            <option value="radioSFC">Emisoras SFC</option>
+            <option value="radioCristianaSFC">Emisoras Cristianas SFC</option>
+            <option value="radioCristianaNac">Emisoras Cristianas Nacionales</option>
+            <option value="radioCristianaInt">Emisoras Cristianas Internacionales</option>
+            <option value="radioCatolicaSFC">Emisoras Católicos SFC</option>
+            <option value="radioCatolicaNac">Emisoras Católicos Nacionales</option>
+            <option value="radioCatolicaInt">Emisoras Católicos Internacionales</option>
+            <option value="videos">Entretenimiento 24/7</option>
+            <option value="videosCinema">24/7 CINEMA</option>
+            <option value="noticias">Noticias 24/7</option>
+            <option value="religiosos">Música Cristiano</option>
+            <option value="videosReligioso">24/7 Religioso</option>
+            <option value="videosCatolicos">Música Católica 24/7</option>
+            <option value="music247">Music 24/7</option>
+            <option value="navidad">Música Navideña 24/7</option>
+            <option value="peliculas247">Películas 24/7</option>
+            <option value="deportes">Deportes</option>
+            <option value="anuncios">Anuncios</option>
+            <option value="anunciosCristianos">Anuncios Cristianos</option>
+            <option value="anunciosCatolicos">Anuncios Católicos</option>
+            <option value="eventos">FB Live</option>
+        </select>
+        <input type="text" id="nombre" class="admin-input" placeholder="Nombre del contenido">
+        <input type="text" id="stream1" class="admin-input" placeholder="URL del stream (.m3u8, fmp4.m3u8 o .ts)">
+        <div id="subirBox" style="display:none;">
+            <label class="subir-label">☁️ Subir foto, imagen o video (se sube a Cloudinary y el enlace se pone solo arriba)
+                <input type="file" id="archivoAnuncio" accept="image/*,video/*,.heic,.heif,.avif,.tif,.tiff,.bmp,.svg,.webp" onchange="subirACloudinary(this)">
+            </label>
+            <div id="subirProgreso" style="display:none;"><div id="subirBarraFondo"><div id="subirBarra"></div></div><span id="subirTexto"></span></div>
+            <div id="subirPreview"></div>
+        </div>
+        <div id="tipoStreamBox" style="display:none;">
+            <select id="tipoStream" class="admin-select">
+                <option value="auto">Formato: Automático (detecta .m3u8 / .ts / fmp4.m3u8)</option>
+                <option value="hls">Formato: HLS (.m3u8)</option>
+                <option value="fmp4">Formato: fMP4 (fmp4.m3u8)</option>
+                <option value="ts">Formato: MPEG-TS directo (.ts)</option>
+                <option value="libre">Sin formato (prueba todos)</option>
+            </select>
+        </div>
+        <input type="text" id="logo" class="admin-input" placeholder="Enlace de imagen o logo (opcional, o sube una foto abajo)">
+        <div id="subirLogoBox">
+            <label class="subir-label">☁️ Subir foto o imagen de cualquier formato (se sube a Cloudinary y el enlace se pone solo arriba)
+                <input type="file" id="archivoLogo" accept="image/*,.heic,.heif,.avif,.tif,.tiff,.bmp,.svg,.webp,.gif,.jpg,.jpeg,.png" onchange="subirLogoACloudinary(this)">
+            </label>
+            <div id="logoProgreso" style="display:none;"><div id="subirBarraFondo"><div id="logoBarra" style="height:100%;width:0;background:var(--primary);transition:width .15s;"></div></div><span id="logoTexto"></span></div>
+            <div id="logoPreview" style="margin-bottom:10px;"></div>
+        </div>
+        <div id="descBox" style="display:none;">
+            <textarea id="descAnuncio" class="admin-input" rows="3" placeholder="Descripción o subtítulo del anuncio (opcional)"></textarea>
+        </div>
+        <div id="enlaceBox" style="display:none;">
+            <input type="text" id="enlaceAnuncio" class="admin-input" placeholder="Enlace directo del anuncio (opcional): al tocar abre una ventana nueva">
+            <input type="text" id="enlaceTitulo" class="admin-input" placeholder="Título del botón del enlace (opcional, ej. Inscríbete aquí)">
+        </div>
+        
+        <button id="btnGuardar" class="btn" onclick="guardarContenido()" style="width:100%; margin-bottom:10px">💾 Guardar</button>
+        <button id="btnCancelar" class="btn btn-gray" onclick="cancelarEdicion()" style="width:100%; margin-bottom:20px; background:#64748b; display:none;">🚫 Cancelar Edición</button>
+            </div>
+        </div>
+
+        <div class="admin-sec">
+            <div class="admin-sec-head" onclick="toggleAdminSec(this)"><h3>Gestionar Contenido</h3><span class="admin-sec-arrow">▾</span></div>
+            <div class="admin-sec-body">
+        <select id="verCategoria" class="admin-select" onchange="mostrarTodosElementos()">
+            <option value="">Seleccionar Categoría</option>
+           <option value="canales">Canales Nacionales</option>
+            <option value="canalesInt">Canales Internacionales</option>
+            <option value="canalesDeportes">Canales De Deportes Nacional</option>
+            <option value="canalesDeportesInt">Canales De Deportes Internacional</option>
+            <option value="canalesReligiosoNac">Canales Religioso Nacional</option>
+            <option value="canalesReligiosoInt">Canales Religioso Internacional</option>
+            <option value="canalesMusic">Canales de Música 24/7</option>
+            <option value="canalesInfantil">Canales Infantiles</option>
+            <option value="canalesNavidad">Navidad 24/7</option>
+            <option value="radio">Emisoras Nacionales</option>
+            <option value="radioInt">Emisoras Internacionales</option>
+            <option value="radioSFC">Emisoras SFC</option>
+            <option value="radioCristianaSFC">Emisoras Cristianas SFC</option>
+            <option value="radioCristianaNac">Emisoras Cristianas Nacionales</option>
+            <option value="radioCristianaInt">Emisoras Cristianas Internacionales</option>
+            <option value="radioCatolicaSFC">Emisoras Católicos SFC</option>
+            <option value="radioCatolicaNac">Emisoras Católicos Nacionales</option>
+            <option value="radioCatolicaInt">Emisoras Católicos Internacionales</option>
+            <option value="videos">Entretenimiento 24/7</option>
+            <option value="videosCinema">24/7 CINEMA</option>
+            <option value="noticias">Noticias 24/7</option>
+            <option value="religiosos">Música Cristiano</option>
+            <option value="videosReligioso">24/7 Religioso</option>
+            <option value="videosCatolicos">Música Católica 24/7</option>
+            <option value="music247">Music 24/7</option>
+            <option value="navidad">Música Navideña 24/7</option>
+            <option value="peliculas247">Películas 24/7</option>
+            <option value="deportes">Deportes</option>
+            <option value="anuncios">Anuncios</option>
+            <option value="anunciosCristianos">Anuncios Cristianos</option>
+            <option value="anunciosCatolicos">Anuncios Católicos</option>
+            <option value="eventos">FB Live</option>
+        </select>
+        <p style="font-size:0.8rem; color:#94a3b8; margin:6px 0;">Para cambiar el lugar: mantén presionado un elemento (o toca ☰) y deslízalo hacia arriba o abajo.</p>
+        <div id="vaciarBox" style="display:none; margin:8px 0;">
+            <button id="btnVaciar" class="btn btn-danger" onclick="vaciarCategoria()" style="width:100%; padding:10px; font-size:0.9rem;">🗑️ Vaciar categoría</button>
+            <p style="font-size:0.75rem; color:#94a3b8; margin:4px 0 0;">Borra todos los elementos de esta categoría (la categoría se queda). Los marcados como "Sistema" no se borran. Si quieres una copia, usa antes Exportar.</p>
+        </div>
+        <div id="listaElementos"></div>
+            </div>
+        </div>
+
+        <div class="admin-sec">
+            <div class="admin-sec-head" onclick="toggleAdminSec(this); ieLlenarCategorias()"><h3>📥 Importar / Exportar canales</h3><span class="admin-sec-arrow">▾</span></div>
+            <div class="admin-sec-body">
+                <p style="font-size:0.8rem; color:#94a3b8; margin:6px 0;">Puedes usar una <b>lista M3U / M3U8</b> (la de IPTV: toma el nombre, la URL, <i>tvg-logo</i> como imagen y <i>group-title</i> como categoría) o un <b>archivo CSV</b> (se edita en Excel o Google Sheets) con las columnas: <b>Categoria, Nombre, URL, Imagen</b> y, si quieres, <b>Formato</b> (auto, hls, fmp4, ts o libre). En Categoria / group-title puedes escribir el nombre de la sección tal como sale en la lista, o su clave (ej. canales).</p>
+                <h4 style="margin:12px 0 6px; color:#e2e8f0;">⬆️ Importar</h4>
+                <input type="file" id="impArchivo" class="admin-input" accept=".m3u,.m3u8,.csv,.txt,text/csv,text/plain,audio/x-mpegurl,application/vnd.apple.mpegurl" onchange="ieLeerArchivo(this)">
+                <select id="impCatDestino" class="admin-select" onchange="ieProcesar()"><option value="">Categoría de destino: según el archivo</option></select>
+                <p style="font-size:0.75rem; color:#94a3b8; margin:0 0 6px;">Si eliges una categoría de destino, todos los canales del archivo van ahí. Si no, se usa la columna Categoria (CSV) o el group-title (M3U).</p>
+                <label style="display:flex; gap:8px; align-items:center; font-size:0.85rem; color:#cbd5e1; margin:6px 0;"><input type="checkbox" id="impOmitirDup" checked onchange="ieProcesar()"> Omitir los que ya existen (misma URL en la misma categoría)</label>
+                <div id="impResumen" style="font-size:0.85rem; color:#cbd5e1; margin:8px 0;"></div>
+                <button id="btnImportar" class="btn" onclick="ieImportar()" style="width:100%; margin-bottom:10px; display:none;">✅ Importar</button>
+                <h4 style="margin:14px 0 6px; color:#e2e8f0;">⬇️ Exportar</h4>
+                <select id="expCategoria" class="admin-select"><option value="">Todas las categorías</option></select>
+                <button class="btn" onclick="ieExportar()" style="width:100%; margin-bottom:8px;">⬇️ Descargar canales (CSV)</button>
+                <button class="btn" onclick="ieExportarM3U()" style="width:100%; margin-bottom:8px;">⬇️ Descargar lista M3U8</button>
+                <button class="btn btn-gray" onclick="iePlantilla()" style="width:100%; margin-bottom:10px; background:#64748b;">📄 Descargar plantilla de ejemplo</button>
+            </div>
+        </div>
+
+        <div class="admin-sec">
+            <div class="admin-sec-head" onclick="toggleAdminSec(this)"><h3>🎨 Diseño de la página</h3><span class="admin-sec-arrow">▾</span></div>
+            <div class="admin-sec-body">
+        <p style="font-size:0.8rem; color:#94a3b8; margin-top:-5px;">Los cambios se ven al instante (toca "👁️ Ver página" arriba). Toca <b>Guardar diseño</b> para que lo vea todo el público.</p>
+        <input type="text" id="tmBgImage" class="admin-input" placeholder="URL de la imagen de fondo (vacía = solo color)" oninput="previsualizarTema()">
+        <button class="btn" onclick="quitarFondo()" style="background:#64748b; color:white; margin:0 0 12px 0;">🗑️ Quitar imagen de fondo</button>
+        <div class="tema-box">
+            <div class="tema-row"><label>Color de fondo</label><input type="color" id="tmBgColor" oninput="previsualizarTema()"></div>
+            <div class="tema-row"><span class="swatch"><i id="tmBgColorSw"></i></span><input type="range" id="tmBgColorA" min="0" max="100" step="5" oninput="previsualizarTema()"><span class="tema-val"><span id="tmBgColorALabel">100</span>%</span><button class="btn-transp" onclick="setTransparente('tmBgColorA')">Transparente</button></div>
+        </div>
+        <div class="tema-row"><label>Oscurecer fondo: <span id="tmDimLabel">0</span>%</label><input type="range" id="tmBgDim" min="0" max="85" step="5" oninput="previsualizarTema()"></div>
+        <div class="tema-box">
+            <div class="tema-row"><label>Color de acento (bordes, líneas y brillo)</label><input type="color" id="tmPrimary" oninput="previsualizarTema()"></div>
+            <div class="tema-row"><span class="swatch"><i id="tmPrimarySw"></i></span><input type="range" id="tmPrimaryA" min="0" max="100" step="5" oninput="previsualizarTema()"><span class="tema-val"><span id="tmPrimaryALabel">100</span>%</span><button class="btn-transp" onclick="setTransparente('tmPrimaryA')">Transparente</button></div>
+        </div>
+        <div class="tema-box">
+            <div class="tema-row"><label>Color de los botones</label><input type="color" id="tmBtn" oninput="previsualizarTema()"></div>
+            <div class="tema-row"><span class="swatch"><i id="tmBtnSw"></i></span><input type="range" id="tmBtnA" min="0" max="100" step="5" oninput="previsualizarTema()"><span class="tema-val"><span id="tmBtnALabel">100</span>%</span><button class="btn-transp" onclick="setTransparente('tmBtnA')">Transparente</button></div>
+        </div>
+        <div class="tema-box">
+            <div class="tema-row"><label>Color del texto de las secciones</label><input type="color" id="tmText" oninput="previsualizarTema()"></div>
+            <div class="tema-row"><span class="swatch"><i id="tmTextSw"></i></span><input type="range" id="tmTextA" min="0" max="100" step="5" oninput="previsualizarTema()"><span class="tema-val"><span id="tmTextALabel">100</span>%</span><button class="btn-transp" onclick="setTransparente('tmTextA')">Transparente</button></div>
+            <div class="tema-row"><label>Grosor (negrita) del texto de las secciones</label><select id="tmWSec" class="admin-input" onchange="previsualizarTema()"><option value="400">Normal</option><option value="600">Seminegrita</option><option value="700">Negrita</option><option value="900">Extra negrita</option></select></div>
+            <div class="tema-row"><label>Contorno del texto de las secciones</label><select id="tmOSec" class="admin-input" onchange="previsualizarTema()"><option value="0">Sin contorno</option><option value="1">Fino</option><option value="2">Medio</option><option value="3">Grueso</option></select></div>
+            <div class="tema-row"><label>Color del contorno de las secciones</label><input type="color" id="tmOSecC" oninput="previsualizarTema()"></div>
+        </div>
+        <div class="tema-box">
+            <div class="tema-row"><label>Color del texto de las tarjetas</label><input type="color" id="tmTextCard" oninput="previsualizarTema()"></div>
+            <div class="tema-row"><span class="swatch"><i id="tmTextCardSw"></i></span><input type="range" id="tmTextCardA" min="0" max="100" step="5" oninput="previsualizarTema()"><span class="tema-val"><span id="tmTextCardALabel">100</span>%</span><button class="btn-transp" onclick="setTransparente('tmTextCardA')">Transparente</button></div>
+            <div class="tema-row"><label>Grosor (negrita) del texto de las tarjetas</label><select id="tmWCard" class="admin-input" onchange="previsualizarTema()"><option value="400">Normal</option><option value="600">Seminegrita</option><option value="700">Negrita</option><option value="900">Extra negrita</option></select></div>
+            <div class="tema-row"><label>Contorno del texto de las tarjetas</label><select id="tmOCard" class="admin-input" onchange="previsualizarTema()"><option value="0">Sin contorno</option><option value="1">Fino</option><option value="2">Medio</option><option value="3">Grueso</option></select></div>
+            <div class="tema-row"><label>Color del contorno de las tarjetas</label><input type="color" id="tmOCardC" oninput="previsualizarTema()"></div>
+        </div>
+        <div class="tema-box">
+            <div class="tema-row"><label>Color del texto de los títulos</label><input type="color" id="tmTextTitle" oninput="previsualizarTema()"></div>
+            <div class="tema-row"><span class="swatch"><i id="tmTextTitleSw"></i></span><input type="range" id="tmTextTitleA" min="0" max="100" step="5" oninput="previsualizarTema()"><span class="tema-val"><span id="tmTextTitleALabel">100</span>%</span><button class="btn-transp" onclick="setTransparente('tmTextTitleA')">Transparente</button></div>
+            <div class="tema-row"><label>Grosor (negrita) del texto de los títulos</label><select id="tmWTitle" class="admin-input" onchange="previsualizarTema()"><option value="400">Normal</option><option value="600">Seminegrita</option><option value="700">Negrita</option><option value="900">Extra negrita</option></select></div>
+            <div class="tema-row"><label>Contorno del texto de los títulos</label><select id="tmOTitle" class="admin-input" onchange="previsualizarTema()"><option value="0">Sin contorno</option><option value="1">Fino</option><option value="2">Medio</option><option value="3">Grueso</option></select></div>
+            <div class="tema-row"><label>Color del contorno de los títulos</label><input type="color" id="tmOTitleC" oninput="previsualizarTema()"></div>
+        </div>
+        <div class="tema-box">
+            <div class="tema-row"><label>Color de tarjetas</label><input type="color" id="tmSurface" oninput="previsualizarTema()"></div>
+            <div class="tema-row"><span class="swatch"><i id="tmSurfaceSw"></i></span><input type="range" id="tmSurfaceA" min="0" max="100" step="5" oninput="previsualizarTema()"><span class="tema-val"><span id="tmSurfaceALabel">100</span>%</span><button class="btn-transp" onclick="setTransparente('tmSurfaceA')">Transparente</button></div>
+        </div>
+        <div class="tema-box">
+            <div class="tema-row"><label>Color de fondo del menú</label><input type="color" id="tmSurfMenu" oninput="previsualizarTema()"></div>
+            <div class="tema-row"><span class="swatch"><i id="tmSurfMenuSw"></i></span><input type="range" id="tmSurfMenuA" min="0" max="100" step="5" oninput="previsualizarTema()"><span class="tema-val"><span id="tmSurfMenuALabel">100</span>%</span><button class="btn-transp" onclick="setTransparente('tmSurfMenuA')">Transparente</button></div>
+        </div>
+        <div class="tema-box">
+            <div class="tema-row"><label>Color de fondo de las reacciones</label><input type="color" id="tmSurfReac" oninput="previsualizarTema()"></div>
+            <div class="tema-row"><span class="swatch"><i id="tmSurfReacSw"></i></span><input type="range" id="tmSurfReacA" min="0" max="100" step="5" oninput="previsualizarTema()"><span class="tema-val"><span id="tmSurfReacALabel">100</span>%</span><button class="btn-transp" onclick="setTransparente('tmSurfReacA')">Transparente</button></div>
+        </div>
+        <div class="tema-box">
+            <div class="tema-row"><label>Color de fondo del botón compartir</label><input type="color" id="tmSurfShare" oninput="previsualizarTema()"></div>
+            <div class="tema-row"><span class="swatch"><i id="tmSurfShareSw"></i></span><input type="range" id="tmSurfShareA" min="0" max="100" step="5" oninput="previsualizarTema()"><span class="tema-val"><span id="tmSurfShareALabel">100</span>%</span><button class="btn-transp" onclick="setTransparente('tmSurfShareA')">Transparente</button></div>
+        </div>
+        <div class="tema-box">
+            <div class="tema-row"><label>Color de la barra superior</label><input type="color" id="tmNav" oninput="previsualizarTema()"></div>
+            <div class="tema-row"><span class="swatch"><i id="tmNavSw"></i></span><input type="range" id="tmNavA" min="0" max="100" step="5" oninput="previsualizarTema()"><span class="tema-val"><span id="tmNavALabel">100</span>%</span><button class="btn-transp" onclick="setTransparente('tmNavA')">Transparente</button></div>
+        </div>
+        <div class="tema-box">
+            <div class="tema-row"><label>Color del fondo de cada sección</label><input type="color" id="tmCard" oninput="previsualizarTema()"></div>
+            <div class="tema-row"><span class="swatch"><i id="tmCardSw"></i></span><input type="range" id="tmCardA" min="0" max="100" step="5" oninput="previsualizarTema()"><span class="tema-val"><span id="tmCardALabel">100</span>%</span><button class="btn-transp" onclick="setTransparente('tmCardA')">Transparente</button></div>
+        </div>
+        <div class="tema-box"><b>🌈 Paleta de degradados</b><p style="font-size:0.8rem; color:#94a3b8; margin:6px 0 0;">Toca un degradado de la paleta o crea el tuyo. El color 1 es el color de arriba (fondo, secciones, tarjetas, botones, barra o letras) y el color 2 lo eliges aquí. Si la página tiene imagen de fondo, el degradado del fondo no se ve.</p></div>
+        <div id="tmGradBox"></div>
+        <p style="font-size:0.8rem; color:#94a3b8; margin-top:-5px;">Opacidad 100% = color normal · 0% = transparente. El cuadro con cuadritos muestra cómo queda.</p>
+        <button class="btn" onclick="guardarTema()" style="width:100%; margin-bottom:10px">💾 Guardar diseño</button>
+        <button class="btn" onclick="restablecerTema()" style="width:100%; margin-bottom:20px; background:#ef4444; color:white;">↩️ Restablecer diseño original</button>
+            </div>
+        </div>
+
+        <div class="admin-sec">
+            <div class="admin-sec-head" onclick="toggleAdminSec(this)"><h3>🖼️ Logo de la página</h3><span class="admin-sec-arrow">▾</span></div>
+            <div class="admin-sec-body">
+        <p style="font-size:0.8rem; color:#94a3b8; margin-top:-5px;">Se muestra en la sección de Inicio. Pega el enlace de una imagen (cualquier formato) para agregar o cambiar el logo.</p>
+        <input type="text" id="lgUrl" class="admin-input" placeholder="URL del logo (imagen)" oninput="previsualizarLogo()">
+        <div class="tema-row"><label>Tamaño: <span id="lgSizeLabel">150</span> px</label><input type="range" id="lgSize" min="60" max="300" step="10" oninput="previsualizarLogo()"></div>
+        <div class="tema-box" style="text-align:center; min-height:60px;">
+            <img id="lgPreview" alt="Vista previa del logo" style="max-width:100%; max-height:130px; object-fit:contain; display:none;">
+            <span id="lgPreviewEmpty" style="color:#94a3b8; font-size:0.85rem;">Sin logo</span>
+        </div>
+        <button class="btn" onclick="guardarLogo()" style="width:100%; margin-bottom:10px">💾 Guardar logo</button>
+        <button class="btn" onclick="eliminarLogo()" style="width:100%; margin-bottom:10px; background:#ef4444; color:white;">🗑️ Eliminar logo</button>
+        <button class="btn" onclick="restablecerLogo()" style="width:100%; margin-bottom:20px; background:#64748b; color:white;">↩️ Restaurar logo original</button>
+            </div>
+        </div>
+
+        <div class="admin-sec">
+            <div class="admin-sec-head" onclick="toggleAdminSec(this)"><h3>🏠 Inicio</h3><span class="admin-sec-arrow">▾</span></div>
+            <div class="admin-sec-body">
+        <p style="font-size:0.8rem; color:#94a3b8; margin-top:-5px;">Edita los textos del inicio. Deja vacío el título, el subtítulo o el mensaje para ocultarlo. El logo se cambia en 🖼️ Logo de la página.</p>
+        <input type="text" id="inTitulo" class="admin-input" placeholder="Título (ej. 📺 TV SFC LA UNION)" oninput="previsualizarInicio()">
+        <input type="text" id="inSubtitulo" class="admin-input" placeholder="Subtítulo (ej. El Canal De La Union)" oninput="previsualizarInicio()">
+        <textarea id="inTexto" class="admin-input" rows="3" placeholder="Mensaje de bienvenida (opcional)" oninput="previsualizarInicio()"></textarea>
+        <input type="text" id="inBotonInstalar" class="admin-input" placeholder="Texto del botón instalar (vacío = 📲 Instalar app)" oninput="previsualizarInicio()">
+        <textarea id="inTextoIOS" class="admin-input" rows="2" placeholder="Instrucciones para iPhone (vacío = texto original)" oninput="previsualizarInicio()"></textarea>
+        <label style="display:flex; align-items:center; gap:8px; margin:6px 0; color:#e2e8f0;"><input type="checkbox" id="inMostrarInstalar" onchange="previsualizarInicio()"> Mostrar botón de instalar la app</label>
+        <label style="display:flex; align-items:center; gap:8px; margin:6px 0 12px; color:#e2e8f0;"><input type="checkbox" id="inMostrarReacciones" onchange="previsualizarInicio()"> Mostrar reacciones (👍 ❤️ 😂)</label>
+        <button class="btn" onclick="guardarInicio()" style="width:100%; margin-bottom:10px">💾 Guardar Inicio</button>
+        <button class="btn" onclick="restablecerInicio()" style="width:100%; margin-bottom:20px; background:#64748b; color:white;">↩️ Restablecer inicio original</button>
+            </div>
+        </div>
+
+        <div class="admin-sec">
+            <div class="admin-sec-head" onclick="toggleAdminSec(this)"><h3>🗂️ Secciones</h3><span class="admin-sec-arrow">▾</span></div>
+            <div class="admin-sec-body">
+        <p style="font-size:0.8rem; color:#94a3b8; margin-top:-5px;">Cambia el nombre del botón del menú y el título de cada sección, o quítala del menú. Un campo vacío deja el nombre original.</p>
+        <div class="sec-row">
+            <div class="sec-def">➕ Agregar sección nueva</div>
+            <select id="nsTipo" class="admin-select"></select>
+            <input type="text" id="nsMenu" class="admin-input" placeholder="Nombre del botón del menú (ej. 🎬 Cine)">
+            <input type="text" id="nsTitulo" class="admin-input" placeholder="Título de la sección (ej. 🎬 Cine 24/7)">
+            <button class="btn" onclick="crearSeccionNueva()" style="width:100%; margin-top:6px">➕ Crear sección</button>
+        </div>
+        <p style="font-size:0.8rem; color:#94a3b8; margin:4px 0 8px;">Para cambiar el lugar de una sección en el menú: mantén presionado su nombre (o toca ☰) y deslízala hacia arriba o abajo.</p>
+        <div id="seccionesLista"></div>
+        <button class="btn" onclick="restablecerOrdenSecciones()" style="width:100%; margin-bottom:10px; background:#64748b; color:white;">↩️ Restablecer el orden de las secciones</button>
+        <button class="btn" onclick="guardarSecciones()" style="width:100%; margin-bottom:10px">💾 Guardar Secciones</button>
+        <button class="btn" onclick="restablecerSecciones()" style="width:100%; margin-bottom:20px; background:#64748b; color:white;">↩️ Restablecer nombres originales</button>
+            </div>
+        </div>
+
+        <div class="admin-sec">
+            <div class="admin-sec-head" onclick="toggleAdminSec(this)"><h3>☁️ Cloudinary</h3><span class="admin-sec-arrow">▾</span></div>
+            <div class="admin-sec-body">
+        <p style="font-size:0.8rem; color:#94a3b8; margin-top:-5px;">Para subir fotos y videos de los anuncios. En Cloudinary: Settings → Upload → Upload presets → Add upload preset, y en "Signing mode" elige <b>Unsigned</b>. Copia aquí tu Cloud name y el nombre del preset. Nunca pegues aquí el API Secret.</p>
+        <input type="text" id="cldNombre" class="admin-input" placeholder="Cloud name (ej. micuenta)">
+        <input type="text" id="cldPreset" class="admin-input" placeholder="Upload preset sin firmar (unsigned)">
+        <input type="text" id="cldCarpeta" class="admin-input" placeholder="Carpeta (opcional, ej. tv-sfc/anuncios)">
+        <button class="btn" onclick="guardarCloudinary()" style="width:100%; margin-bottom:20px">💾 Guardar Cloudinary</button>
+            </div>
+        </div>
+
+        <div class="admin-sec">
+            <div class="admin-sec-head" onclick="toggleAdminSec(this)"><h3>📞 Configurar Contacto</h3><span class="admin-sec-arrow">▾</span></div>
+            <div class="admin-sec-body">
+        <p style="font-size:0.8rem; color:#94a3b8; margin-top:-5px;">Deja un campo vacío para ocultar ese botón. Los iconos son enlaces a una imagen (cualquier formato).</p>
+        <input type="text" id="ctWhatsapp" class="admin-input" placeholder="Número de WhatsApp con código de país (ej. 50241680075)" inputmode="tel">
+        <input type="text" id="ctIconWhatsapp" class="admin-input" placeholder="URL del icono de WhatsApp (imagen)">
+        <input type="text" id="ctFacebook" class="admin-input" placeholder="Enlace de Facebook">
+        <input type="text" id="ctIconFacebook" class="admin-input" placeholder="URL del icono de Facebook (imagen)">
+        <input type="text" id="ctGmail" class="admin-input" placeholder="Correo Gmail">
+        <input type="text" id="ctIconGmail" class="admin-input" placeholder="URL del icono de Gmail (imagen)">
+        <button class="btn" onclick="guardarContacto()" style="width:100%; margin-bottom:20px">💾 Guardar Contacto</button>
+            </div>
+        </div>
+
+    </div>
+</div>
 
 
 
@@ -1748,12 +2049,6 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         // Si el script ya está en el DOM, inicializar directamente
         setTimeout(initializeFirebase, 100);
     }
-
-    // El panel de administración vive en una app aparte (carpeta "administrador").
-    // Esta página pública solo lee los datos de Firebase y no incluye código de administración.
-    function mostrarTodosElementos() {}
-    function cargarFormSecciones() {}
-    function ieLlenarCategorias() {}
 
     let isAdmin = false;
     let editModeId = null;
@@ -1825,6 +2120,459 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         });
     }
 
+    function editarElemento(cat, id) {
+        let item = null;
+        if (storage[cat] && storage[cat][id]) item = storage[cat][id];
+        else if (dataInicial[cat] && dataInicial[cat][id]) item = dataInicial[cat][id];
+
+        if (item) {
+            document.getElementById("categoria").value = cat;
+            document.getElementById("nombre").value = item.nombre;
+            document.getElementById("stream1").value = item.url;
+            document.getElementById("logo").value = item.logo;
+            document.getElementById("tipoStream").value = item.tipo || "auto";
+            document.getElementById("enlaceAnuncio").value = item.enlace || "";
+            document.getElementById("enlaceTitulo").value = item.enlaceTitulo || "";
+            document.getElementById("descAnuncio").value = item.descripcion || "";
+            toggleTipoStream();
+            
+            editModeId = id;
+            document.getElementById("formTitle").textContent = "✏️ Editando Contenido";
+            document.getElementById("btnGuardar").textContent = "🔄 Actualizar Contenido";
+            document.getElementById("btnCancelar").style.display = "block";
+            abrirSeccionAgregar();
+            document.querySelector('.admin-container').scrollTop = 0;
+        }
+    }
+
+    function toggleAdminSec(head) { head.parentElement.classList.toggle('open'); }
+    function abrirSeccionAgregar() {
+        const t = document.getElementById('formTitle');
+        const sec = t && t.closest('.admin-sec');
+        if (sec) sec.classList.add('open');
+    }
+    function cancelarEdicion() {
+        editModeId = null;
+        document.getElementById("nombre").value = "";
+        document.getElementById("stream1").value = "";
+        document.getElementById("logo").value = "";
+        document.getElementById("tipoStream").value = "auto";
+        document.getElementById("enlaceAnuncio").value = "";
+        document.getElementById("enlaceTitulo").value = "";
+        document.getElementById("descAnuncio").value = "";
+        limpiarSubida();
+        limpiarSubidaLogo();
+        document.getElementById("formTitle").textContent = "Agregar Contenido";
+        document.getElementById("btnGuardar").textContent = "💾 Guardar en Firebase";
+        document.getElementById("btnCancelar").style.display = "none";
+    }
+
+    async function guardarContenido() {
+        const cat = document.getElementById("categoria").value;
+        const nombre = document.getElementById("nombre").value;
+        const url = document.getElementById("stream1").value;
+        const logo = ANUNCIO_CATS[cat] ? "" : (document.getElementById("logo").value || "https://via.placeholder.com/80");
+        const tipo = TV_CATEGORIAS.includes(cat) ? (document.getElementById("tipoStream").value || "auto") : "auto";
+        const desc = ANUNCIO_CATS[cat] ? (document.getElementById("descAnuncio").value || "").trim() : "";
+        const enlaceTitulo = ANUNCIO_CATS[cat] ? (document.getElementById("enlaceTitulo").value || "").trim().slice(0, 40) : "";
+        let enlace = ANUNCIO_CATS[cat] ? (document.getElementById("enlaceAnuncio").value || "").trim() : "";
+        if (enlace && !/^https?:\/\//i.test(enlace)) enlace = "https://" + enlace;
+        
+        if(!cat || !nombre || !url) return showToast("⚠️ Faltan datos", "error");
+        
+        const id = editModeId ? editModeId : Date.now().toString();
+        
+        if (firebaseInitialized) {
+            try {
+                await database.ref(`contenido/${cat}/${id}`).set({ nombre: nombre, url: url, logo: logo, tipo: tipo, ...(enlace ? { enlace: enlace } : {}), ...(desc ? { descripcion: desc } : {}), ...(enlace && enlaceTitulo ? { enlaceTitulo: enlaceTitulo } : {}), timestamp: Date.now() });
+                showToast(editModeId ? "✅ Contenido Actualizado" : "✅ Guardado en Firebase");
+                cancelarEdicion();
+                mostrarTodosElementos();
+            } catch (error) {
+                console.error('Error al guardar en Firebase:', error);
+                showToast("❌ Error al guardar: " + (error.message || error.code || "desconocido"), "error");
+            }
+        } else {
+            if (!storage[cat]) storage[cat] = {};
+            storage[cat][id] = { nombre, url, logo, tipo, ...(enlace ? { enlace } : {}), ...(desc ? { descripcion: desc } : {}), ...(enlace && enlaceTitulo ? { enlaceTitulo } : {}) };
+            localStorage.setItem("tv_sfc_data", JSON.stringify(storage));
+            showToast("✅ Guardado localmente");
+            cancelarEdicion();
+            renderAllGrids();
+            mostrarTodosElementos();
+        }
+    }
+
+    // ===== Importar / Exportar canales (CSV) =====
+    const IE_FORMATOS = ['auto', 'hls', 'fmp4', 'ts', 'libre'];
+    const IE_LOGO_DEFECTO = 'https://via.placeholder.com/80';
+    let impPendiente = [];
+
+    function ieNorm(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+    function ieEsc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+    // Categorías disponibles (las mismas de Agregar Contenido, con los nombres que puso el administrador), sin anuncios
+    function ieCategorias() {
+        const sel = document.getElementById('categoria');
+        const out = [];
+        if (!sel) return out;
+        [...sel.options].forEach(function (o) { if (o.value && !ANUNCIO_CATS[o.value]) out.push({ value: o.value, text: o.textContent.trim() }); });
+        return out;
+    }
+    function ieLlenarCategorias() {
+        const sel = document.getElementById('expCategoria');
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = '';
+        const todas = document.createElement('option'); todas.value = ''; todas.textContent = 'Todas las categorías'; sel.appendChild(todas);
+        ieCategorias().forEach(function (c) { const o = document.createElement('option'); o.value = c.value; o.textContent = c.text; sel.appendChild(o); });
+        if ([...sel.options].some(function (o) { return o.value === prev; })) sel.value = prev;
+        const dest = document.getElementById('impCatDestino');
+        if (dest) {
+            const pd = dest.value;
+            dest.innerHTML = '';
+            const seg = document.createElement('option'); seg.value = ''; seg.textContent = 'Categoría de destino: según el archivo'; dest.appendChild(seg);
+            ieCategorias().forEach(function (c) { const o = document.createElement('option'); o.value = c.value; o.textContent = 'Todo a: ' + c.text; dest.appendChild(o); });
+            if ([...dest.options].some(function (o) { return o.value === pd; })) dest.value = pd;
+        }
+    }
+    function ieResolverCat(txt) {
+        const t = ieNorm(txt);
+        if (!t) return '';
+        const cats = ieCategorias();
+        const c = cats.find(function (x) { return ieNorm(x.value) === t; }) || cats.find(function (x) { return ieNorm(x.text) === t; });
+        return c ? c.value : '';
+    }
+
+    function ieParseCSV(texto) {
+        texto = String(texto).replace(/^\uFEFF/, '');
+        const primera = texto.split(/\r?\n/, 1)[0] || '';
+        let delim = ',', mejor = 0;
+        [',', ';', '\t'].forEach(function (d) { const n = primera.split(d).length; if (n > mejor) { mejor = n; delim = d; } });
+        const filas = [];
+        let fila = [], campo = '', q = false, linea = 1, inicio = 1;
+        const cerrar = function () {
+            fila.push(campo); campo = '';
+            if (fila.some(function (c) { return c.trim() !== ''; })) filas.push({ c: fila, l: inicio });
+            fila = [];
+        };
+        for (let i = 0; i < texto.length; i++) {
+            const ch = texto[i];
+            if (q) {
+                if (ch === '"') { if (texto[i + 1] === '"') { campo += '"'; i++; } else q = false; }
+                else { if (ch === '\n') linea++; campo += ch; }
+            } else if (ch === '"' && campo === '') { q = true; }
+            else if (ch === delim) { fila.push(campo); campo = ''; }
+            else if (ch === '\n' || ch === '\r') {
+                if (ch === '\r' && texto[i + 1] === '\n') i++;
+                cerrar(); linea++; inicio = linea;
+            } else campo += ch;
+        }
+        if (campo !== '' || fila.length) cerrar();
+        return filas;
+    }
+
+    // #EXTINF:-1 tvg-id="x" tvg-logo="url" group-title="Grupo",Nombre del canal
+    function ieInfoExtinf(ln) {
+        let q = false, coma = -1;
+        for (let i = 0; i < ln.length; i++) {
+            const ch = ln[i];
+            if (ch === '"') q = !q;
+            else if (ch === ',' && !q) { coma = i; break; }
+        }
+        const cab = coma < 0 ? ln : ln.slice(0, coma);
+        const nombre = coma < 0 ? '' : ln.slice(coma + 1).trim();
+        const attr = function (k) { const mm = cab.match(new RegExp(k + '="([^"]*)"', 'i')); return mm ? mm[1].trim() : ''; };
+        return { nombre: nombre || attr('tvg-name'), logo: attr('tvg-logo'), grupo: attr('group-title') };
+    }
+    function ieEsM3U(texto) { return /^\s*#EXTM3U/i.test(texto) || /#EXTINF/i.test(texto); }
+    function ieParseM3U(texto) {
+        const lineas = String(texto).replace(/^\uFEFF/, '').split(/\r?\n/);
+        const filas = [];
+        let info = null, grupoExt = '';
+        lineas.forEach(function (raw, i) {
+            const ln = raw.trim();
+            if (!ln) return;
+            if (/^#EXTINF/i.test(ln)) { info = ieInfoExtinf(ln); info.l = i + 1; if (!info.grupo) info.grupo = grupoExt; }
+            else if (/^#EXTGRP:/i.test(ln)) { grupoExt = ln.slice(8).trim(); if (info && !info.grupo) info.grupo = grupoExt; }
+            else if (ln[0] === '#') return;
+            else if (info) { filas.push({ c: [info.grupo, info.nombre, ln, info.logo, ''], l: info.l }); info = null; }
+            else filas.push({ c: [grupoExt, '', ln, '', ''], l: i + 1 });
+        });
+        return filas;
+    }
+
+    function ieMapear(cabecera) {
+        const m = { cat: -1, nombre: -1, url: -1, img: -1, fmt: -1 };
+        cabecera.forEach(function (h, i) {
+            const t = ieNorm(h);
+            if (m.cat < 0 && /categ|secci/.test(t)) m.cat = i;
+            else if (m.nombre < 0 && /nombre|name|^canal$|emisora/.test(t)) m.nombre = i;
+            else if (m.img < 0 && /imagen|logo|image|foto|icono/.test(t)) m.img = i;
+            else if (m.url < 0 && /url|stream|enlace|link|direccion/.test(t)) m.url = i;
+            else if (m.fmt < 0 && /formato|tipo|format/.test(t)) m.fmt = i;
+        });
+        return m;
+    }
+
+    async function ieLeerTexto(file) {
+        const buf = await file.arrayBuffer();
+        try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+        catch (e) { return new TextDecoder('windows-1252').decode(buf); }   // CSV guardado por Excel en ANSI
+    }
+
+    function ieAnalizar(filas, opts) {
+        opts = opts || {};
+        let m, datos = filas;
+        if (opts.sinCabecera) m = { cat: 0, nombre: 1, url: 2, img: 3, fmt: 4 };
+        else {
+            m = ieMapear(filas[0].c);
+            if (m.cat >= 0 && m.nombre >= 0 && m.url >= 0) datos = filas.slice(1);
+            else m = { cat: 0, nombre: 1, url: 2, img: 3, fmt: 4 };   // sin encabezado: orden Categoria, Nombre, URL, Imagen, Formato
+        }
+        const desconocidas = {};
+        const omitir = !!(document.getElementById('impOmitirDup') || {}).checked;
+        const existentes = {};
+        const vistos = new Set();
+        const listos = [], errores = [];
+        let dup = 0, sinImg = 0;
+        datos.forEach(function (f) {
+            const v = function (i) { return i >= 0 && i < f.c.length ? String(f.c[i]).trim() : ''; };
+            const catTxt = v(m.cat), nombre = v(m.nombre), url = v(m.url);
+            let logo = v(m.img);
+            const cat = opts.catForzada || ieResolverCat(catTxt);
+            if (!cat) { const k = catTxt || ''; desconocidas[k] = (desconocidas[k] || 0) + 1; return; }
+            if (!nombre || !url) return errores.push('Fila ' + f.l + ': falta el nombre o la URL');
+            if (!/^https?:\/\//i.test(url)) return errores.push('Fila ' + f.l + ' (' + nombre + '): la URL debe empezar con http:// o https://');
+            if (!existentes[cat]) existentes[cat] = new Set(Object.values((storage && storage[cat]) || {}).map(function (x) { return x && x.url ? String(x.url).trim() : ''; }).filter(Boolean));
+            const clave = cat + '|' + url;
+            if (omitir && (existentes[cat].has(url) || vistos.has(clave))) { dup++; return; }
+            vistos.add(clave);
+            if (!/^https?:\/\//i.test(logo)) { if (logo) sinImg++; logo = IE_LOGO_DEFECTO; }
+            let tipo = ieNorm(v(m.fmt));
+            if (IE_FORMATOS.indexOf(tipo) < 0) tipo = 'auto';
+            if (!TV_CATEGORIAS.includes(cat)) tipo = 'auto';
+            listos.push({ cat: cat, nombre: nombre, url: url, logo: logo, tipo: tipo });
+        });
+        Object.keys(desconocidas).forEach(function (k) {
+            errores.push((k ? 'La categoría/grupo "' + k + '" no existe' : 'Sin categoría') + ' (' + desconocidas[k] + ' canales)');
+        });
+        return { listos: listos, errores: errores, dup: dup, sinImg: sinImg, sinCat: Object.keys(desconocidas).length > 0 };
+    }
+
+    let impTexto = '';
+    async function ieLeerArchivo(inp) {
+        const f = inp.files && inp.files[0];
+        if (!f) return;
+        try { impTexto = await ieLeerTexto(f); }
+        catch (e) {
+            console.error('Error leyendo el archivo:', e);
+            document.getElementById('impResumen').innerHTML = '❌ No se pudo leer el archivo: ' + ieEsc(e.message || e);
+            return;
+        }
+        ieProcesar();
+    }
+
+    function ieProcesar() {
+        const res = document.getElementById('impResumen');
+        const btn = document.getElementById('btnImportar');
+        if (!res || !btn) return;
+        impPendiente = [];
+        btn.style.display = 'none';
+        if (!impTexto) return;
+        try {
+            const m3u = ieEsM3U(impTexto);
+            const filas = m3u ? ieParseM3U(impTexto) : ieParseCSV(impTexto);
+            if (!filas.length) { res.innerHTML = '⚠️ No se encontraron canales en el archivo.'; return; }
+            const destino = (document.getElementById('impCatDestino') || {}).value || '';
+            const r = ieAnalizar(filas, { sinCabecera: m3u, catForzada: destino });
+            impPendiente = r.listos;
+            const porCat = {};
+            r.listos.forEach(function (x) { porCat[x.cat] = (porCat[x.cat] || 0) + 1; });
+            const nombres = {};
+            ieCategorias().forEach(function (c) { nombres[c.value] = c.text; });
+            let h = '<div>📄 ' + (m3u ? 'Lista M3U/M3U8' : 'Archivo CSV') + ' · ✅ <b>' + r.listos.length + '</b> listos para importar';
+            if (r.dup) h += ' · ⏭️ ' + r.dup + ' ya existían (se omiten)';
+            if (r.errores.length) h += ' · ❌ ' + r.errores.length + ' con problema (no se importan)';
+            h += '</div>';
+            const cats = Object.keys(porCat);
+            if (cats.length) h += '<ul style="margin:6px 0 0 18px; padding:0;">' + cats.map(function (c) { return '<li>' + ieEsc(nombres[c] || c) + ': ' + porCat[c] + '</li>'; }).join('') + '</ul>';
+            if (r.sinImg) h += '<div style="margin-top:6px;">ℹ️ ' + r.sinImg + ' con imagen que no empieza con http(s): se les pondrá la imagen por defecto.</div>';
+            if (r.errores.length) {
+                h += '<div style="margin-top:8px; color:#fca5a5;">' + r.errores.slice(0, 15).map(ieEsc).join('<br>') + (r.errores.length > 15 ? '<br>… y ' + (r.errores.length - 15) + ' más' : '') + '</div>';
+            }
+            if (r.sinCat) h += '<div style="margin-top:6px;">💡 Para esos canales, elige arriba una <b>categoría de destino</b> y se importan todos ahí.</div>';
+            res.innerHTML = h;
+            if (r.listos.length) { btn.textContent = '✅ Importar ' + r.listos.length + ' canales'; btn.style.display = 'block'; }
+        } catch (e) {
+            console.error('Error procesando el archivo:', e);
+            res.innerHTML = '❌ No se pudo leer el archivo: ' + ieEsc(e.message || e);
+        }
+    }
+
+    async function ieImportar() {
+        if (!impPendiente.length) return;
+        const btn = document.getElementById('btnImportar');
+        const res = document.getElementById('impResumen');
+        const base = Date.now();
+        const upd = {};
+        impPendiente.forEach(function (r, i) { upd[r.cat + '/' + (base + i)] = { nombre: r.nombre, url: r.url, logo: r.logo, tipo: r.tipo }; });
+        const claves = Object.keys(upd);
+        btn.disabled = true;
+        let hechos = 0;
+        try {
+            if (firebaseInitialized) {
+                for (let i = 0; i < claves.length; i += 200) {
+                    const parte = {};
+                    claves.slice(i, i + 200).forEach(function (k) { parte[k] = upd[k]; });
+                    await database.ref('contenido').update(parte);
+                    hechos += Object.keys(parte).length;
+                    btn.textContent = 'Importando… ' + hechos + '/' + claves.length;
+                }
+            } else {
+                claves.forEach(function (k) { const p = k.split('/'); if (!storage[p[0]]) storage[p[0]] = {}; storage[p[0]][p[1]] = upd[k]; });
+                localStorage.setItem('tv_sfc_data', JSON.stringify(storage));
+                hechos = claves.length;
+                renderAllGrids();
+                mostrarTodosElementos();
+            }
+            showToast('✅ ' + hechos + ' canales importados');
+            res.innerHTML = '✅ Se importaron <b>' + hechos + '</b> canales.';
+            impPendiente = [];
+            btn.style.display = 'none';
+        } catch (e) {
+            console.error('Error al importar:', e);
+            showToast('❌ Error al importar: ' + (e.message || e.code || 'desconocido'), 'error');
+            res.innerHTML = '❌ Se importaron ' + hechos + ' de ' + claves.length + ' antes del error: ' + ieEsc(e.message || e.code || 'desconocido');
+            btn.textContent = '🔁 Reintentar importación';
+        }
+        btn.disabled = false;
+    }
+
+    function ieCSV(filas) {
+        return filas.map(function (f) { return f.map(function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+    }
+    function ieDescargar(nombre, contenido, tipo) {
+        const blob = tipo ? new Blob([contenido], { type: tipo }) : new Blob(['\uFEFF' + contenido], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = nombre;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    }
+    function ieExportar() {
+        const sel = document.getElementById('expCategoria').value;
+        const filas = [['Categoria', 'Nombre', 'URL', 'Imagen', 'Formato']];
+        ieCategorias().filter(function (c) { return !sel || c.value === sel; }).forEach(function (c) {
+            const obj = (storage && storage[c.value]) || {};
+            ordenarIds(c.value, Object.keys(obj)).forEach(function (id) {
+                const it = obj[id];
+                if (!it || typeof it !== 'object') return;
+                filas.push([c.text, it.nombre || '', it.url || '', it.logo || '', it.tipo || 'auto']);
+            });
+        });
+        if (filas.length === 1) return showToast('⚠️ No hay canales para exportar', 'error');
+        ieDescargar('canales-' + new Date().toISOString().slice(0, 10) + '.csv', ieCSV(filas));
+        showToast('✅ ' + (filas.length - 1) + ' canales exportados');
+    }
+    function ieExportarM3U() {
+        const sel = document.getElementById('expCategoria').value;
+        const limpia = function (v) { return String(v == null ? '' : v).replace(/"/g, "'").replace(/[\r\n]+/g, ' ').trim(); };
+        const lineas = ['#EXTM3U'];
+        let n = 0;
+        ieCategorias().filter(function (c) { return !sel || c.value === sel; }).forEach(function (c) {
+            const obj = (storage && storage[c.value]) || {};
+            ordenarIds(c.value, Object.keys(obj)).forEach(function (id) {
+                const it = obj[id];
+                if (!it || typeof it !== 'object' || !it.url) return;
+                const logo = it.logo && it.logo !== IE_LOGO_DEFECTO ? ' tvg-logo="' + limpia(it.logo) + '"' : '';
+                lineas.push('#EXTINF:-1' + logo + ' group-title="' + limpia(c.text) + '",' + limpia(it.nombre || 'Canal'));
+                lineas.push(String(it.url).trim());
+                n++;
+            });
+        });
+        if (!n) return showToast('⚠️ No hay canales para exportar', 'error');
+        ieDescargar('canales-' + new Date().toISOString().slice(0, 10) + '.m3u8', lineas.join('\n') + '\n', 'audio/x-mpegurl;charset=utf-8');
+        showToast('✅ ' + n + ' canales exportados');
+    }
+    function iePlantilla() {
+        const cats = ieCategorias();
+        const c = cats.find(function (x) { return x.value === 'canales'; }) || cats[0] || { text: 'Canales Nacionales' };
+        ieDescargar('plantilla-canales.csv', ieCSV([
+            ['Categoria', 'Nombre', 'URL', 'Imagen', 'Formato'],
+            [c.text, 'Canal Ejemplo 1', 'https://ejemplo.com/canal1/index.m3u8', 'https://ejemplo.com/logo1.png', 'auto'],
+            [c.text, 'Canal Ejemplo 2', 'http://123.45.67.89:8000/play/abc/index.m3u8', 'https://ejemplo.com/logo2.png', 'hls']
+        ]));
+    }
+
+    // Muestra u oculta el botón "Vaciar categoría" según haya algo que borrar
+    function actualizarBotonVaciar(cat) {
+        const box = document.getElementById('vaciarBox'), btn = document.getElementById('btnVaciar');
+        if (!box || !btn) return;
+        const n = cat ? Object.keys((storage && storage[cat]) || {}).length : 0;
+        box.style.display = n ? 'block' : 'none';
+        btn.textContent = '🗑️ Vaciar categoría (' + n + ')';
+    }
+
+    // Borra TODOS los elementos guardados de la categoría elegida en Gestionar Contenido
+    async function vaciarCategoria() {
+        const sel = document.getElementById('verCategoria');
+        const cat = sel.value;
+        if (!cat) return;
+        const ids = Object.keys((storage && storage[cat]) || {});
+        if (!ids.length) return showToast('⚠️ No hay nada que borrar', 'error');
+        const nombre = sel.options[sel.selectedIndex].textContent.trim();
+        const resp = prompt('Vas a borrar ' + ids.length + ' elementos de "' + nombre + '". Esto no se puede deshacer.\n\nPara confirmar escribe: VACIAR');
+        if (resp === null) return;
+        if (resp.trim().toUpperCase() !== 'VACIAR') return showToast('Cancelado: no escribiste VACIAR', 'error');
+        const btn = document.getElementById('btnVaciar');
+        if (btn) btn.disabled = true;
+        try {
+            if (firebaseInitialized) {
+                for (let i = 0; i < ids.length; i += 200) {
+                    const parte = {};
+                    ids.slice(i, i + 200).forEach(function (id) { parte[cat + '/' + id] = null; });
+                    if (i + 200 >= ids.length) parte['ordenConfig/' + cat] = null;
+                    await database.ref('contenido').update(parte);
+                    if (btn) btn.textContent = 'Borrando… ' + Math.min(i + 200, ids.length) + '/' + ids.length;
+                }
+                showToast('🗑️ Se borraron ' + ids.length + ' elementos');
+            } else {
+                storage[cat] = {};
+                if (storage.ordenConfig) delete storage.ordenConfig[cat];
+                localStorage.setItem('tv_sfc_data', JSON.stringify(storage));
+                showToast('🗑️ Se borraron ' + ids.length + ' elementos (local)');
+                renderAllGrids();
+            }
+        } catch (e) {
+            console.error('Error al vaciar la categoría:', e);
+            showToast('❌ Error al vaciar: ' + (e.message || e.code || 'desconocido'), 'error');
+        }
+        if (btn) btn.disabled = false;
+        mostrarTodosElementos();
+    }
+
+    async function eliminarElemento(cat, id) {
+        if (!confirm('¿Seguro que deseas eliminar este contenido?')) return;
+        if (firebaseInitialized) {
+            try {
+                await database.ref(`contenido/${cat}/${id}`).remove();
+                showToast("🗑️ Eliminado");
+                mostrarTodosElementos();
+            } catch (error) {
+                console.error('Error al eliminar en Firebase:', error);
+                showToast("❌ Error al eliminar: " + (error.message || error.code || "desconocido"), "error");
+            }
+        } else {
+            delete storage[cat][id];
+            localStorage.setItem("tv_sfc_data", JSON.stringify(storage));
+            showToast("🗑️ Eliminado localmente");
+            renderAllGrids();
+            mostrarTodosElementos();
+        }
+    }
+
     // Orden de los elementos de cada categoría (lo define el administrador arrastrando en Gestionar Contenido)
     function ordenarIds(cat, ids) {
         const ord = (storage && storage.ordenConfig && storage.ordenConfig[cat]) || [];
@@ -1836,6 +2584,117 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
             const pb = pos.has(String(b)) ? pos.get(String(b)) : 1e9;
             return pa !== pb ? pa - pb : base.get(String(a)) - base.get(String(b));
         });
+    }
+
+    async function guardarOrden(cat, ids) {
+        if (firebaseInitialized) {
+            try {
+                await database.ref('contenido/ordenConfig/' + cat).set(ids);
+            } catch (error) {
+                console.error('Error guardando el orden:', error);
+                showToast('❌ Error: ' + (error.message || error.code || 'desconocido'), 'error');
+                return;
+            }
+        } else {
+            storage.ordenConfig = storage.ordenConfig || {};
+            storage.ordenConfig[cat] = ids;
+            localStorage.setItem('tv_sfc_data', JSON.stringify(storage));
+        }
+        storage.ordenConfig = storage.ordenConfig || {};
+        storage.ordenConfig[cat] = ids;
+        showToast('✅ Orden guardado');
+        renderAllGrids();
+        if (ANUNCIO_CATS[cat]) renderAnuncios(cat);
+    }
+
+    // Mantén presionado un elemento (o usa ☰) y deslízalo hacia arriba o abajo para cambiar su lugar
+    function iniciarArrastreLista(lista, cat, opts) {
+        let fila = null, startY = 0, timer = null, pid = null;
+        const selFila = (opts && opts.fila) || '.admin-item-row[data-id]';
+        const filas = () => [...lista.querySelectorAll(selFila)];
+        const terminar = (guardar) => {
+            clearTimeout(timer);
+            if (lista._arrastrando && fila) {
+                fila.classList.remove('dragging');
+                try { lista.releasePointerCapture(pid); } catch (e) {}
+                if (guardar) { const ids = filas().map(r => r.dataset.id); if (opts && opts.guardar) opts.guardar(ids); else guardarOrden(cat, ids); }
+            }
+            lista._arrastrando = false; fila = null;
+        };
+        const comenzar = () => {
+            if (!fila) return;
+            lista._arrastrando = true;
+            fila.classList.add('dragging');
+            try { lista.setPointerCapture(pid); } catch (e) {}
+            if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
+        };
+        lista.onpointerdown = (e) => {
+            const row = e.target.closest(selFila);
+            if (!row || e.target.closest('button, input, textarea, select, label')) return;
+            fila = row; startY = e.clientY; pid = e.pointerId;
+            if (e.target.closest('.drag-handle')) comenzar();
+            else timer = setTimeout(comenzar, 350);
+        };
+        lista.onpointermove = (e) => {
+            if (!fila) return;
+            if (!lista._arrastrando) {
+                if (Math.abs(e.clientY - startY) > 8) { clearTimeout(timer); fila = null; }   // era un desplazamiento normal
+                return;
+            }
+            const y = e.clientY;
+            const otras = filas().filter(r => r !== fila);
+            let ref = null;
+            for (const r of otras) {
+                const b = r.getBoundingClientRect();
+                if (y < b.top + b.height / 2) { ref = r; break; }
+            }
+            if (ref) { if (fila.nextElementSibling !== ref) lista.insertBefore(fila, ref); }
+            else if (fila !== lista.lastElementChild) lista.appendChild(fila);
+            // desplazamiento automático cerca de los bordes
+            const cont = lista.closest('.admin-container');
+            if (cont) {
+                const r = cont.getBoundingClientRect();
+                if (y < r.top + 50) cont.scrollTop -= 12;
+                else if (y > r.bottom - 50) cont.scrollTop += 12;
+            }
+        };
+        lista.onpointerup = () => terminar(true);
+        lista.onpointercancel = () => terminar(false);
+        lista.oncontextmenu = (e) => { if (fila || lista._arrastrando) e.preventDefault(); };
+        if (!lista._tm) {
+            lista._tm = true;
+            lista.addEventListener('touchmove', (e) => { if (lista._arrastrando) e.preventDefault(); }, { passive: false });
+        }
+    }
+
+    function mostrarTodosElementos() {
+        const cat = document.getElementById("verCategoria").value;
+        const lista = document.getElementById("listaElementos");
+        lista.innerHTML = "";
+        actualizarBotonVaciar(cat);
+        if(!cat) return;
+
+        const filas = [];
+        Object.keys(dataInicial[cat] || {}).forEach(id => {
+            if (!storage[cat] || !storage[cat][id]) filas.push({ id, nombre: dataInicial[cat][id].nombre, fijo: true });
+        });
+        Object.keys(storage[cat] || {}).forEach(id => filas.push({ id, nombre: storage[cat][id].nombre, fijo: false }));
+        const mapa = new Map(filas.map(f => [String(f.id), f]));
+
+        ordenarIds(cat, filas.map(f => f.id)).forEach(id => {
+            const f = mapa.get(String(id));
+            const row = document.createElement('div');
+            row.className = 'admin-item-row';
+            row.dataset.id = id;
+            row.innerHTML = `<span class="drag-handle" title="Mantén presionado y desliza">☰</span><span class="item-nombre"></span>
+                <div class="admin-actions">
+                    <button class="btn btn-edit" onclick="editarElemento('${cat}', '${id}')">✏️</button>
+                    ${f.fijo ? '<span style="font-size:0.7rem; color:#64748b; align-self:center;">Fijo</span>' : `<button class="btn btn-danger" onclick="eliminarElemento('${cat}', '${id}')">🗑️</button>`}
+                </div>`;
+            row.querySelector('.item-nombre').textContent = (f.nombre || '') + (f.fijo ? ' (Sistema)' : '');
+            lista.appendChild(row);
+        });
+        iniciarArrastreLista(lista, cat);
     }
 
     async function toggleReaction(section, type) {
@@ -2198,7 +3057,6 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         if (!item || !cfg) return;
         anuncioSel[cat] = id;
         document.querySelectorAll('#' + cfg.grid + ' .anuncio-card').forEach(c => c.classList.toggle('selected', c.dataset.id === String(id)));
-        irAnuncioCarrusel(cat, id);
         const box = document.getElementById(cfg.box);
         if (!box) return;
         if (box._poll) { clearInterval(box._poll); box._poll = null; }
@@ -2358,118 +3216,6 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         });
     }
 
-    // ---- ANUNCIOS EN CARRUSEL: un anuncio a la vez; se desliza (o con las flechas) para ver el siguiente ----
-    const anuncioPos = {};   // id del anuncio que se está viendo en cada sección
-
-    function indiceCarruselAnuncios(grid) {
-        const cards = grid.querySelectorAll('.anuncio-card');
-        let mejor = 0, dist = Infinity;
-        cards.forEach((c, i) => { const d = Math.abs(c.offsetLeft - grid.scrollLeft); if (d < dist) { dist = d; mejor = i; } });
-        return mejor;
-    }
-
-    function irAIndiceAnuncios(cat, i, suave) {
-        const cfg = ANUNCIO_CATS[cat];
-        const grid = cfg && document.getElementById(cfg.grid);
-        if (!grid) return;
-        const cards = grid.querySelectorAll('.anuncio-card');
-        const c = cards[Math.max(0, Math.min(cards.length - 1, i))];
-        if (!c) return;
-        try { grid.scrollTo({ left: c.offsetLeft, behavior: suave === false ? 'auto' : 'smooth' }); }
-        catch (e) { grid.scrollLeft = c.offsetLeft; }
-    }
-
-    function irAnuncioCarrusel(cat, id) {
-        const cfg = ANUNCIO_CATS[cat];
-        const grid = cfg && document.getElementById(cfg.grid);
-        if (!grid) return;
-        const cards = [...grid.querySelectorAll('.anuncio-card')];
-        const i = cards.findIndex(c => c.dataset.id === String(id));
-        if (i < 0) return;
-        anuncioPos[cat] = String(id);
-        if (indiceCarruselAnuncios(grid) !== i) irAIndiceAnuncios(cat, i, true);
-        actualizarPagerAnuncios(cat, i);
-    }
-
-    function moverCarruselAnuncios(cat, delta) {
-        const cfg = ANUNCIO_CATS[cat];
-        const grid = cfg && document.getElementById(cfg.grid);
-        if (!grid) return;
-        irAIndiceAnuncios(cat, indiceCarruselAnuncios(grid) + delta, true);
-    }
-
-    function actualizarPagerAnuncios(cat, forzado) {
-        const cfg = ANUNCIO_CATS[cat];
-        const grid = cfg && document.getElementById(cfg.grid);
-        const pager = cfg && document.getElementById(cfg.grid + 'Pager');
-        if (!grid || !pager) return;
-        const cards = grid.querySelectorAll('.anuncio-card');
-        const n = cards.length;
-        if (!n) return;
-        const i = (typeof forzado === 'number') ? forzado : indiceCarruselAnuncios(grid);
-        if (typeof forzado !== 'number' && grid.clientWidth > 0 && cards[i]) anuncioPos[cat] = cards[i].dataset.id;
-        const cuenta = pager.querySelector('.ap-count');
-        if (cuenta) cuenta.textContent = (i + 1) + ' / ' + n;
-        const ant = pager.querySelector('.ap-prev'), sig = pager.querySelector('.ap-next');
-        if (ant) ant.disabled = i <= 0;
-        if (sig) sig.disabled = i >= n - 1;
-        pager.querySelectorAll('.ap-dot').forEach((d, k) => d.classList.toggle('on', k === i));
-    }
-
-    function prepararCarruselAnuncios(cat) {
-        const cfg = ANUNCIO_CATS[cat];
-        const grid = cfg && document.getElementById(cfg.grid);
-        if (!grid) return;
-        const cards = [...grid.querySelectorAll('.anuncio-card')];
-        const n = cards.length;
-        let pager = document.getElementById(cfg.grid + 'Pager');
-        if (!pager) {
-            pager = document.createElement('div');
-            pager.id = cfg.grid + 'Pager';
-            pager.className = 'anuncio-pager';
-            grid.insertAdjacentElement('afterend', pager);
-        }
-        pager.innerHTML = '';
-        if (n < 2) { pager.style.display = 'none'; return; }   // con un solo anuncio no hace falta
-        pager.style.display = '';
-        const mk = (cls, txt, etiqueta, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = txt; b.title = etiqueta; b.setAttribute('aria-label', etiqueta); b.onclick = fn; return b; };
-        pager.appendChild(mk('ap-btn ap-prev', '‹', 'Anuncio anterior', () => moverCarruselAnuncios(cat, -1)));
-        if (n <= 8) {
-            const dots = document.createElement('div');
-            dots.className = 'ap-dots';
-            for (let k = 0; k < n; k++) dots.appendChild(mk('ap-dot', '', 'Ir al anuncio ' + (k + 1), () => irAIndiceAnuncios(cat, k, true)));
-            pager.appendChild(dots);
-        }
-        const cuenta = document.createElement('span');
-        cuenta.className = 'ap-count';
-        pager.appendChild(cuenta);
-        pager.appendChild(mk('ap-btn ap-next', '›', 'Anuncio siguiente', () => moverCarruselAnuncios(cat, 1)));
-
-        // Al actualizar los datos se queda en el mismo anuncio
-        const pos = anuncioPos[cat];
-        const k = pos ? cards.findIndex(c => c.dataset.id === pos) : -1;
-        if (k > 0 && grid.clientWidth > 0) { grid.scrollLeft = cards[k].offsetLeft; }
-
-        if (!grid._carrusel) {
-            grid._carrusel = true;
-            grid.addEventListener('scroll', () => {
-                if (grid._raf) return;
-                grid._raf = requestAnimationFrame(() => { grid._raf = null; actualizarPagerAnuncios(cat); });
-            }, { passive: true });
-            // Al volver a mostrarse la sección, recupera el anuncio que se estaba viendo
-            if (typeof IntersectionObserver !== 'undefined') {
-                new IntersectionObserver(es => {
-                    if (!es.some(e => e.isIntersecting)) return;
-                    const cs = [...grid.querySelectorAll('.anuncio-card')];
-                    const j = anuncioPos[cat] ? cs.findIndex(c => c.dataset.id === anuncioPos[cat]) : -1;
-                    if (j > 0 && indiceCarruselAnuncios(grid) !== j) grid.scrollLeft = cs[j].offsetLeft;
-                    actualizarPagerAnuncios(cat);
-                }).observe(grid);
-            }
-        }
-        actualizarPagerAnuncios(cat);
-    }
-
     function renderAnuncios(cat) {
         const cfg = ANUNCIO_CATS[cat];
         const grid = document.getElementById(cfg.grid);
@@ -2542,7 +3288,6 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         });
 
         actualizarReaccionesAnuncios();
-        prepararCarruselAnuncios(cat);
 
         // Conserva el anuncio seleccionado (sin recargarlo) o muestra una indicación
         const sel = anuncioSel[cat];
@@ -2690,6 +3435,43 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         if (!botones.length) box.textContent = 'Próximamente';
     }
 
+    function cargarFormContacto() {
+        const c = getContactoCfg();
+        document.getElementById('ctWhatsapp').value = c.whatsapp || '';
+        document.getElementById('ctIconWhatsapp').value = c.iconWhatsapp || '';
+        document.getElementById('ctFacebook').value = c.facebook || '';
+        document.getElementById('ctIconFacebook').value = c.iconFacebook || '';
+        document.getElementById('ctGmail').value = c.gmail || '';
+        document.getElementById('ctIconGmail').value = c.iconGmail || '';
+    }
+
+    async function guardarContacto() {
+        const v = id => document.getElementById(id).value.trim();
+        const cfg = {
+            whatsapp: v('ctWhatsapp').replace(/\D/g, ''),
+            facebook: v('ctFacebook'),
+            gmail: v('ctGmail'),
+            iconWhatsapp: v('ctIconWhatsapp'),
+            iconFacebook: v('ctIconFacebook'),
+            iconGmail: v('ctIconGmail')
+        };
+        if (cfg.gmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cfg.gmail)) return showToast('⚠️ Correo no válido', 'error');
+        if (firebaseInitialized) {
+            try {
+                await database.ref('contenido/contactoConfig').set(cfg);
+                showToast('✅ Contacto guardado');
+            } catch (error) {
+                console.error('Error al guardar contacto:', error);
+                showToast('❌ Error al guardar: ' + (error.message || error.code || 'desconocido'), 'error');
+            }
+        } else {
+            storage.contactoConfig = cfg;
+            localStorage.setItem('tv_sfc_data', JSON.stringify(storage));
+            renderContacto();
+            showToast('✅ Contacto guardado localmente');
+        }
+    }
+
     // ============================================
     // DISEÑO DE LA PÁGINA (editable desde el panel de administración)
     // ============================================
@@ -2725,6 +3507,37 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         { n: 'Dorado', a: '#fde047', b: '#b45309' }, { n: 'Menta', a: '#5eead4', b: '#0f766e' }
     ];
     const ANGULOS_GRAD = [[180, '↓ De arriba hacia abajo'], [90, '→ De izquierda a derecha'], [135, '↘ Diagonal'], [45, '↗ Diagonal inversa'], [0, '↑ De abajo hacia arriba'], [270, '← De derecha a izquierda']];
+
+    function construirGradientes() {
+        const box = document.getElementById('tmGradBox');
+        if (!box || box.dataset.listo) return;
+        box.dataset.listo = '1';
+        GRADIENTES.forEach(g => {
+            const d = document.createElement('div');
+            d.className = 'tema-box';
+            d.innerHTML =
+                '<div class="tema-row"><label><b>' + g.t + '</b></label><select id="tmG' + g.k + 'T" class="admin-input" onchange="previsualizarTema()"><option value="solido">Color sólido</option><option value="degradado">Degradado</option></select></div>' +
+                '<div class="grad-paleta" id="tmG' + g.k + 'P"></div>' +
+                '<div class="tema-row"><label>Color 2 del degradado</label><input type="color" id="tmG' + g.k + 'C" value="#1e3a8a" oninput="previsualizarTema()"></div>' +
+                '<div class="tema-row"><label>Dirección</label><select id="tmG' + g.k + 'A" class="admin-input" onchange="previsualizarTema()">' +
+                ANGULOS_GRAD.map(a => '<option value="' + a[0] + '">' + a[1] + '</option>').join('') + '</select></div>' +
+                '<div class="grad-prev"><i id="tmG' + g.k + 'V"></i></div>';
+            box.appendChild(d);
+            const pal = d.querySelector('#tmG' + g.k + 'P');
+            PALETA_GRAD.forEach(p => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = 'grad-sw'; b.title = p.n;
+                b.style.background = 'linear-gradient(135deg,' + p.a + ',' + p.b + ')';
+                b.addEventListener('click', () => {
+                    document.getElementById(g.c1).value = p.a;
+                    document.getElementById('tmG' + g.k + 'C').value = p.b;
+                    document.getElementById('tmG' + g.k + 'T').value = 'degradado';
+                    previsualizarTema();
+                });
+                pal.appendChild(b);
+            });
+        });
+    }
 
     function hexToRgb(hex) {
         const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
@@ -2837,6 +3650,174 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         try { localStorage.setItem('tv_sfc_tema', JSON.stringify(t)); } catch (e) {}
     }
 
+    function leerFormTema() {
+        const v = id => document.getElementById(id).value;
+        const out = {
+            bgImage: v('tmBgImage').trim(),
+            bgColor: v('tmBgColor'),
+            bgDim: Number(v('tmBgDim')) || 0,
+            primary: v('tmPrimary'),
+            btn: v('tmBtn'),
+            text: v('tmText'),
+            surface: v('tmSurface'),
+            nav: v('tmNav'),
+            surfaceA: Number(v('tmSurfaceA')),
+            surfaceMenu: v('tmSurfMenu'),
+            surfaceMenuA: Number(v('tmSurfMenuA')),
+            surfaceReac: v('tmSurfReac'),
+            surfaceReacA: Number(v('tmSurfReacA')),
+            surfaceShare: v('tmSurfShare'),
+            surfaceShareA: Number(v('tmSurfShareA')),
+            navA: Number(v('tmNavA')),
+            card: v('tmCard'),
+            cardA: Number(v('tmCardA')),
+            bgColorA: Number(v('tmBgColorA')),
+            primaryA: Number(v('tmPrimaryA')),
+            btnA: Number(v('tmBtnA')),
+            textA: Number(v('tmTextA')),
+            textCard: v('tmTextCard'),
+            textCardA: Number(v('tmTextCardA')),
+            textTitle: v('tmTextTitle'),
+            textTitleA: Number(v('tmTextTitleA')),
+            wSec: v('tmWSec'),
+            wCard: v('tmWCard'),
+            wTitle: v('tmWTitle'),
+            oSec: v('tmOSec'),
+            oSecC: v('tmOSecC'),
+            oCard: v('tmOCard'),
+            oCardC: v('tmOCardC'),
+            oTitle: v('tmOTitle'),
+            oTitleC: v('tmOTitleC')
+        };
+        GRADIENTES.forEach(g => {
+            out['g' + g.k + 'T'] = v('tmG' + g.k + 'T');
+            out['g' + g.k + 'C'] = v('tmG' + g.k + 'C');
+            out['g' + g.k + 'A'] = v('tmG' + g.k + 'A');
+        });
+        return out;
+    }
+
+    function cargarFormTema() {
+        construirGradientes();
+        const c = { ...TEMA_DEFAULT, ...((storage && storage.temaConfig) || {}) };
+        const set = (id, val) => { document.getElementById(id).value = val; };
+        set('tmBgImage', c.bgImage || '');
+        set('tmBgColor', c.bgColor);
+        set('tmBgDim', c.bgDim || 0);
+        set('tmPrimary', c.primary);
+        set('tmBtn', c.btn || c.primary);
+        set('tmText', c.text);
+        set('tmSurface', c.surface);
+        set('tmNav', c.nav);
+        set('tmSurfaceA', c.surfaceA);
+        [['Menu', 'tmSurfMenu'], ['Reac', 'tmSurfReac'], ['Share', 'tmSurfShare']].forEach(([K, id]) => {
+            set(id, c['surface' + K] || c.surfaceBtn || c.surface);
+            set(id + 'A', c['surface' + K + 'A'] != null ? c['surface' + K + 'A'] : (c.surfaceBtnA != null ? c.surfaceBtnA : c.surfaceA));
+        });
+        set('tmNavA', c.navA);
+        set('tmCard', c.card);
+        set('tmCardA', c.cardA);
+        set('tmBgColorA', c.bgColorA);
+        set('tmPrimaryA', c.primaryA);
+        set('tmBtnA', c.btnA != null ? c.btnA : c.primaryA);
+        set('tmTextA', c.textA);
+        set('tmTextCard', c.textCard || c.text);
+        set('tmTextCardA', c.textCardA != null ? c.textCardA : c.textA);
+        set('tmTextTitle', c.textTitle || c.primary);
+        set('tmTextTitleA', c.textTitleA != null ? c.textTitleA : c.primaryA);
+        set('tmWSec', c.wSec);
+        set('tmWCard', c.wCard);
+        set('tmWTitle', c.wTitle);
+        set('tmOSec', c.oSec);
+        set('tmOSecC', c.oSecC);
+        set('tmOCard', c.oCard);
+        set('tmOCardC', c.oCardC);
+        set('tmOTitle', c.oTitle);
+        set('tmOTitleC', c.oTitleC);
+        GRADIENTES.forEach(g => {
+            set('tmG' + g.k + 'T', c['g' + g.k + 'T'] || 'solido');
+            set('tmG' + g.k + 'C', c['g' + g.k + 'C'] || '#1e3a8a');
+            set('tmG' + g.k + 'A', c['g' + g.k + 'A'] != null ? c['g' + g.k + 'A'] : 180);
+        });
+        actualizarEtiquetasTema();
+    }
+
+    function actualizarEtiquetasTema() {
+        const t = leerFormTema();
+        GRADIENTES.forEach(g => {
+            const el = document.getElementById('tmG' + g.k + 'V');
+            if (!el) return;
+            const c1 = document.getElementById(g.c1).value;
+            el.style.background = t['g' + g.k + 'T'] === 'degradado' ? 'linear-gradient(' + t['g' + g.k + 'A'] + 'deg,' + c1 + ',' + t['g' + g.k + 'C'] + ')' : c1;
+        });
+        document.getElementById('tmDimLabel').textContent = t.bgDim;
+        [['tmBgColor', t.bgColor, t.bgColorA], ['tmPrimary', t.primary, t.primaryA], ['tmBtn', t.btn, t.btnA], ['tmText', t.text, t.textA], ['tmTextCard', t.textCard, t.textCardA], ['tmTextTitle', t.textTitle, t.textTitleA],
+         ['tmSurface', t.surface, t.surfaceA], ['tmSurfMenu', t.surfaceMenu, t.surfaceMenuA], ['tmSurfReac', t.surfaceReac, t.surfaceReacA], ['tmSurfShare', t.surfaceShare, t.surfaceShareA], ['tmNav', t.nav, t.navA], ['tmCard', t.card, t.cardA]].forEach(([id, color, alpha]) => {
+            document.getElementById(id + 'ALabel').textContent = alpha;
+            const sw = document.getElementById(id + 'Sw');
+            const c = hexToRgb(color) || [0, 0, 0];
+            if (sw) sw.style.background = 'rgba(' + c.join(',') + ',' + (alpha / 100) + ')';
+        });
+    }
+
+    function setTransparente(rangeId) {
+        document.getElementById(rangeId).value = 0;
+        previsualizarTema();
+    }
+
+    function previsualizarTema() {
+        actualizarEtiquetasTema();
+        applyTema(leerFormTema());
+    }
+
+    function quitarFondo() {
+        document.getElementById('tmBgImage').value = '';
+        previsualizarTema();
+        showToast('Imagen de fondo quitada (toca Guardar diseño)');
+    }
+
+    function ocultarPanel() {
+        document.getElementById('adminPanel').style.display = 'none';
+    }
+
+    async function guardarTema() {
+        const cfg = leerFormTema();
+        if (firebaseInitialized) {
+            try {
+                await database.ref('contenido/temaConfig').set(cfg);
+                showToast('✅ Diseño guardado');
+            } catch (error) {
+                console.error('Error al guardar diseño:', error);
+                showToast('❌ Error al guardar: ' + (error.message || error.code || 'desconocido'), 'error');
+            }
+        } else {
+            storage.temaConfig = cfg;
+            localStorage.setItem('tv_sfc_data', JSON.stringify(storage));
+            aplicarTemaGuardado();
+            showToast('✅ Diseño guardado localmente');
+        }
+    }
+
+    async function restablecerTema() {
+        if (!confirm('¿Restablecer el diseño original de la página?')) return;
+        if (firebaseInitialized) {
+            try {
+                await database.ref('contenido/temaConfig').remove();
+                showToast('↩️ Diseño original restablecido');
+            } catch (error) {
+                console.error('Error al restablecer diseño:', error);
+                showToast('❌ Error: ' + (error.message || error.code || 'desconocido'), 'error');
+                return;
+            }
+        } else {
+            delete storage.temaConfig;
+            localStorage.setItem('tv_sfc_data', JSON.stringify(storage));
+        }
+        if (storage) delete storage.temaConfig;
+        aplicarTemaGuardado();
+        cargarFormTema();
+    }
+
     // Aplica de inmediato el último diseño conocido (evita parpadeos al cargar)
     try { applyTema(JSON.parse(localStorage.getItem('tv_sfc_tema') || '{}')); } catch (e) {}
 
@@ -2862,6 +3843,80 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         const t = (storage && storage.logoConfig) || {};
         renderLogo(t);
         try { localStorage.setItem('tv_sfc_logo', JSON.stringify(t)); } catch (e) {}
+    }
+
+    function leerFormLogo() {
+        return {
+            url: document.getElementById('lgUrl').value.trim(),
+            size: Number(document.getElementById('lgSize').value) || 150
+        };
+    }
+
+    function actualizarVistaLogo(c) {
+        document.getElementById('lgSizeLabel').textContent = c.size;
+        const prev = document.getElementById('lgPreview');
+        const vacio = document.getElementById('lgPreviewEmpty');
+        if (c.url) {
+            prev.src = c.url;
+            prev.style.display = 'inline-block';
+            vacio.style.display = 'none';
+            prev.onerror = () => { prev.style.display = 'none'; vacio.style.display = 'inline'; vacio.textContent = 'No se pudo cargar la imagen'; };
+        } else {
+            prev.style.display = 'none';
+            vacio.style.display = 'inline';
+            vacio.textContent = 'Sin logo';
+        }
+    }
+
+    function cargarFormLogo() {
+        const c = { ...LOGO_DEFAULT, ...((storage && storage.logoConfig) || {}) };
+        document.getElementById('lgUrl').value = c.url || '';
+        document.getElementById('lgSize').value = c.size || 150;
+        actualizarVistaLogo(c);
+    }
+
+    function previsualizarLogo() {
+        const c = leerFormLogo();
+        actualizarVistaLogo(c);
+        renderLogo(c);
+    }
+
+    async function persistirLogo(cfg, mensaje) {
+        if (firebaseInitialized) {
+            try {
+                if (cfg === null) await database.ref('contenido/logoConfig').remove();
+                else await database.ref('contenido/logoConfig').set(cfg);
+                showToast(mensaje);
+            } catch (error) {
+                console.error('Error con el logo:', error);
+                showToast('❌ Error: ' + (error.message || error.code || 'desconocido'), 'error');
+                return false;
+            }
+        } else {
+            if (cfg === null) delete storage.logoConfig; else storage.logoConfig = cfg;
+            localStorage.setItem('tv_sfc_data', JSON.stringify(storage));
+            showToast(mensaje);
+        }
+        if (cfg === null) { if (storage) delete storage.logoConfig; } else { storage.logoConfig = cfg; }
+        aplicarLogoGuardado();
+        cargarFormLogo();
+        return true;
+    }
+
+    function guardarLogo() {
+        const cfg = leerFormLogo();
+        if (!cfg.url) return showToast('⚠️ Pega el enlace de una imagen o usa "Eliminar logo"', 'error');
+        persistirLogo(cfg, '✅ Logo guardado');
+    }
+
+    function eliminarLogo() {
+        if (!confirm('¿Eliminar el logo de la página?')) return;
+        persistirLogo({ url: '', size: leerFormLogo().size }, '🗑️ Logo eliminado');
+    }
+
+    function restablecerLogo() {
+        if (!confirm('¿Restaurar el logo original?')) return;
+        persistirLogo(null, '↩️ Logo original restaurado');
     }
 
     // ============================================
@@ -2899,6 +3954,61 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         const t = (storage && storage.inicioConfig) || {};
         renderInicio(t);
         try { localStorage.setItem('tv_sfc_inicio', JSON.stringify(t)); } catch (e) {}
+    }
+
+    function leerFormInicio() {
+        const v = id => document.getElementById(id).value.trim();
+        return {
+            titulo: v('inTitulo'),
+            subtitulo: v('inSubtitulo'),
+            texto: v('inTexto'),
+            botonInstalar: v('inBotonInstalar'),
+            textoIOS: v('inTextoIOS'),
+            mostrarInstalar: document.getElementById('inMostrarInstalar').checked,
+            mostrarReacciones: document.getElementById('inMostrarReacciones').checked
+        };
+    }
+
+    function cargarFormInicio() {
+        const c = { ...INICIO_DEFAULT, ...((storage && storage.inicioConfig) || {}) };
+        document.getElementById('inTitulo').value = c.titulo || '';
+        document.getElementById('inSubtitulo').value = c.subtitulo || '';
+        document.getElementById('inTexto').value = c.texto || '';
+        document.getElementById('inBotonInstalar').value = (storage && storage.inicioConfig && storage.inicioConfig.botonInstalar) || '';
+        document.getElementById('inTextoIOS').value = (storage && storage.inicioConfig && storage.inicioConfig.textoIOS) || '';
+        document.getElementById('inMostrarInstalar').checked = c.mostrarInstalar !== false;
+        document.getElementById('inMostrarReacciones').checked = c.mostrarReacciones !== false;
+    }
+
+    function previsualizarInicio() { renderInicio(leerFormInicio()); }
+
+    async function persistirInicio(cfg, mensaje) {
+        if (firebaseInitialized) {
+            try {
+                if (cfg === null) await database.ref('contenido/inicioConfig').remove();
+                else await database.ref('contenido/inicioConfig').set(cfg);
+                showToast(mensaje);
+            } catch (error) {
+                console.error('Error con el inicio:', error);
+                showToast('❌ Error: ' + (error.message || error.code || 'desconocido'), 'error');
+                return false;
+            }
+        } else {
+            if (cfg === null) delete storage.inicioConfig; else storage.inicioConfig = cfg;
+            localStorage.setItem('tv_sfc_data', JSON.stringify(storage));
+            showToast(mensaje);
+        }
+        if (cfg === null) { if (storage) delete storage.inicioConfig; } else { storage.inicioConfig = cfg; }
+        aplicarInicioGuardado();
+        cargarFormInicio();
+        return true;
+    }
+
+    function guardarInicio() { persistirInicio(leerFormInicio(), '✅ Inicio guardado'); }
+
+    function restablecerInicio() {
+        if (!confirm('¿Restaurar el inicio original?')) return;
+        persistirInicio(null, '↩️ Inicio original restaurado');
     }
 
     // ============================================
@@ -2970,6 +4080,131 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         try { localStorage.setItem('tv_sfc_secciones', JSON.stringify(t)); } catch (e) {}
     }
 
+    const _secAbiertas = new Set();
+    const SVG_FLECHA_ADM = '<svg viewBox="0 0 24 24" fill="none" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+    function cargarFormSecciones() {
+        const cont = document.getElementById('seccionesLista');
+        if (!cont) return;
+        cargarTiposSeccion();
+        const cfg = (storage && storage.seccionesConfig) || {};
+        cont.innerHTML = '';
+        document.querySelectorAll('.topbar-link[data-target]').forEach(btn => {
+            const id = btn.dataset.target;
+            const h2 = id === 'inicio' ? null : document.querySelector('#' + id + ' h2');
+            const defMenu = btn._orig !== undefined ? btn._orig : btn.textContent;
+            const defTit = h2 ? (h2._orig !== undefined ? h2._orig : h2.textContent) : '';
+            const strip = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent; };
+            const c = cfg[id] || {};
+            const row = document.createElement('div');
+            row.className = 'sec-row';
+            row.dataset.id = id;
+            row.dataset.defMenu = strip(defMenu);
+            row.dataset.defTit = strip(defTit);
+            const nombre = document.createElement('div');
+            nombre.className = 'sec-def';
+            nombre.textContent = strip(defMenu);
+            const asa = document.createElement('span');
+            asa.className = 'drag-handle';
+            asa.title = 'Mantén presionado y desliza para cambiar el lugar';
+            asa.textContent = '☰';
+            nombre.insertBefore(asa, nombre.firstChild);
+            const inMenu = document.createElement('input');
+            inMenu.type = 'text'; inMenu.className = 'admin-input sec-menu';
+            inMenu.placeholder = 'Nombre en el menú'; inMenu.value = c.menu || strip(defMenu);
+            row.append(nombre, inMenu);
+            if (h2) {
+                const inTit = document.createElement('input');
+                inTit.type = 'text'; inTit.className = 'admin-input sec-titulo';
+                inTit.placeholder = 'Título de la sección'; inTit.value = c.titulo || strip(defTit);
+                row.appendChild(inTit);
+            } else {
+                const nota = document.createElement('div');
+                nota.style.cssText = 'font-size:0.75rem; color:#94a3b8;';
+                nota.textContent = 'El título del inicio se edita en 🏠 Inicio.';
+                row.appendChild(nota);
+            }
+            if (id !== 'inicio') {
+                const lb = document.createElement('label');
+                const ck = document.createElement('input');
+                ck.type = 'checkbox'; ck.className = 'sec-vis'; ck.checked = c.oculta !== true;
+                lb.append(ck, document.createTextNode(' Mostrar en el menú'));
+                row.appendChild(lb);
+                const eliminada = c.eliminada === true;
+                if (eliminada) { nombre.textContent += ' (eliminada)'; row.style.opacity = '0.6'; }
+                const bt = document.createElement('button');
+                bt.type = 'button';
+                bt.className = 'btn';
+                bt.style.cssText = 'width:100%; margin-top:8px; color:#fff; background:' + (eliminada ? '#64748b' : '#ef4444') + ';';
+                bt.textContent = eliminada ? '↩️ Restaurar sección' : '🗑️ Eliminar sección';
+                bt.onclick = () => { if (eliminada) restaurarSeccion(id); else eliminarSeccion(id); };
+                row.appendChild(bt);
+            }
+            // Flechita: muestra u oculta los datos de esta sección (por defecto ocultos, para que la lista sea corta)
+            const det = document.createElement('div');
+            det.className = 'sec-detalle';
+            Array.from(row.children).forEach(ch => { if (ch !== nombre) det.appendChild(ch); });
+            row.appendChild(det);
+            const fl = document.createElement('button');
+            fl.type = 'button'; fl.className = 'sec-flecha';
+            fl.title = 'Mostrar / ocultar'; fl.setAttribute('aria-label', 'Mostrar u ocultar los datos de la sección');
+            fl.innerHTML = SVG_FLECHA_ADM;
+            row.classList.toggle('sec-plegada', !_secAbiertas.has(id));
+            fl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const plegada = row.classList.toggle('sec-plegada');
+                if (plegada) _secAbiertas.delete(id); else _secAbiertas.add(id);
+            });
+            nombre.appendChild(fl);
+            cont.appendChild(row);
+        });
+        iniciarArrastreLista(cont, null, { fila: '.sec-row[data-id]', guardar: guardarOrdenSecciones });
+    }
+
+    function leerFormSecciones() {
+        const cfg = {};
+        document.querySelectorAll('#seccionesLista .sec-row').forEach(row => {
+            const e = {};
+            const m = row.querySelector('.sec-menu'), t = row.querySelector('.sec-titulo'), v = row.querySelector('.sec-vis');
+            if (m && m.value.trim() && m.value.trim() !== row.dataset.defMenu) e.menu = m.value.trim();
+            if (t && t.value.trim() && t.value.trim() !== row.dataset.defTit) e.titulo = t.value.trim();
+            if (v && !v.checked) e.oculta = true;
+            const previa = ((storage && storage.seccionesConfig) || {})[row.dataset.id];
+            if (previa && previa.eliminada) e.eliminada = true;
+            if (Object.keys(e).length) cfg[row.dataset.id] = e;
+        });
+        return cfg;
+    }
+
+    async function persistirSecciones(cfg, mensaje) {
+        const vacio = !cfg || !Object.keys(cfg).length;
+        if (firebaseInitialized) {
+            try {
+                if (vacio) await database.ref('contenido/seccionesConfig').remove();
+                else await database.ref('contenido/seccionesConfig').set(cfg);
+                showToast(mensaje);
+            } catch (error) {
+                console.error('Error con las secciones:', error);
+                showToast('❌ Error: ' + (error.message || error.code || 'desconocido'), 'error');
+                return false;
+            }
+        } else {
+            if (vacio) delete storage.seccionesConfig; else storage.seccionesConfig = cfg;
+            localStorage.setItem('tv_sfc_data', JSON.stringify(storage));
+            showToast(mensaje);
+        }
+        if (vacio) { if (storage) delete storage.seccionesConfig; } else { storage.seccionesConfig = cfg; }
+        aplicarSeccionesGuardado();
+        cargarFormSecciones();
+        return true;
+    }
+
+    function guardarSecciones() { persistirSecciones(leerFormSecciones(), '✅ Secciones guardadas'); }
+
+    function restablecerSecciones() {
+        if (!confirm('¿Restaurar los nombres originales de todas las secciones?')) return;
+        persistirSecciones(null, '↩️ Nombres originales restaurados');
+    }
+
     // ============================================
     // ORDEN DE LAS SECCIONES (el administrador las cambia de lugar arrastrando en 🗂️ Secciones)
     // ============================================
@@ -3000,12 +4235,208 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         try { localStorage.setItem('tv_sfc_orden_secciones', JSON.stringify(guardado)); } catch (e) {}
     }
 
+    async function guardarOrdenSecciones(ids) {
+        if (firebaseInitialized) {
+            try { await database.ref('contenido/seccionesOrden').set(ids); }
+            catch (error) {
+                console.error('Error guardando el orden de las secciones:', error);
+                return showToast('❌ Error: ' + (error.message || error.code || 'desconocido'), 'error');
+            }
+        } else {
+            storage.seccionesOrden = ids;
+            localStorage.setItem('tv_sfc_data', JSON.stringify(storage));
+        }
+        storage.seccionesOrden = ids;
+        aplicarOrdenSecciones();
+        aplicarNombresCategorias();
+        showToast('✅ Orden de las secciones guardado');
+    }
+
+    async function restablecerOrdenSecciones() {
+        if (!confirm('¿Volver al orden original de las secciones?')) return;
+        if (firebaseInitialized) {
+            try { await database.ref('contenido/seccionesOrden').remove(); }
+            catch (error) {
+                console.error('Error restableciendo el orden:', error);
+                return showToast('❌ Error: ' + (error.message || error.code || 'desconocido'), 'error');
+            }
+        } else {
+            delete storage.seccionesOrden;
+            localStorage.setItem('tv_sfc_data', JSON.stringify(storage));
+        }
+        if (storage) delete storage.seccionesOrden;
+        aplicarOrdenSecciones();
+        aplicarNombresCategorias();
+        cargarFormSecciones();
+        showToast('↩️ Orden original restaurado');
+    }
+
     // ============================================
     // CLOUDINARY: subir foto / imagen / video de los anuncios
     // ============================================
     function getCloudinaryCfg() {
         const c = (storage && storage.cloudinaryConfig) || {};
         return { cloud: (c.cloud || '').trim(), preset: (c.preset || '').trim(), carpeta: (c.carpeta || '').trim() };
+    }
+
+    function cargarFormCloudinary() {
+        const c = getCloudinaryCfg();
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+        set('cldNombre', c.cloud); set('cldPreset', c.preset); set('cldCarpeta', c.carpeta);
+    }
+
+    async function guardarCloudinary() {
+        const cfg = {
+            cloud: document.getElementById('cldNombre').value.trim(),
+            preset: document.getElementById('cldPreset').value.trim(),
+            carpeta: document.getElementById('cldCarpeta').value.trim().replace(/^\/+|\/+$/g, '')
+        };
+        if (!cfg.cloud || !cfg.preset) return showToast('⚠️ Escribe el Cloud name y el Upload preset', 'error');
+        if (firebaseInitialized) {
+            try { await database.ref('contenido/cloudinaryConfig').set(cfg); }
+            catch (error) {
+                console.error('Error guardando Cloudinary:', error);
+                return showToast('❌ Error: ' + (error.message || error.code || 'desconocido'), 'error');
+            }
+        } else {
+            storage.cloudinaryConfig = cfg;
+            localStorage.setItem('tv_sfc_data', JSON.stringify(storage));
+        }
+        storage.cloudinaryConfig = cfg;
+        showToast('✅ Cloudinary guardado');
+    }
+
+    // Enlace final: las imágenes se entregan en un formato que cualquier navegador muestra (HEIC, TIFF, AVIF, etc.)
+    function entregaCloudinary(secureUrl, tipo) {
+        if (tipo === 'video') return secureUrl.replace('/upload/', '/upload/f_auto,q_auto/');
+        return secureUrl.replace('/upload/', '/upload/f_auto,q_auto,w_1600,c_limit/');
+    }
+
+    function limpiarSubidaLogo() {
+        const f = document.getElementById('archivoLogo'); if (f) { f.value = ''; f.disabled = false; }
+        const pg = document.getElementById('logoProgreso'); if (pg) pg.style.display = 'none';
+        const pv = document.getElementById('logoPreview'); if (pv) pv.innerHTML = '';
+    }
+
+    // Subir la foto del canal / emisora / video directo a Cloudinary y poner el enlace en el campo del logo
+    function subirLogoACloudinary(input) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        const cfg = getCloudinaryCfg();
+        if (!cfg.cloud || !cfg.preset) {
+            input.value = '';
+            return showToast('⚠️ Primero configura Cloudinary en ☁️ Cloudinary', 'error');
+        }
+        if ((file.type || '').indexOf('video/') === 0) {
+            input.value = '';
+            return showToast('⚠️ Aquí solo se suben fotos o imágenes', 'error');
+        }
+        const pg = document.getElementById('logoProgreso');
+        const barra = document.getElementById('logoBarra');
+        const texto = document.getElementById('logoTexto');
+        const prev = document.getElementById('logoPreview');
+        pg.style.display = 'block'; barra.style.width = '0%'; texto.textContent = 'Subiendo ' + file.name + '…'; prev.innerHTML = '';
+        input.disabled = true;
+
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('upload_preset', cfg.preset);
+        if (cfg.carpeta) fd.append('folder', cfg.carpeta);
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', 'https://api.cloudinary.com/v1_1/' + encodeURIComponent(cfg.cloud) + '/image/upload');
+        xhr.upload.onprogress = (e) => {
+            if (!e.lengthComputable) return;
+            const pct = Math.round(e.loaded / e.total * 100);
+            barra.style.width = pct + '%';
+            texto.textContent = 'Subiendo… ' + pct + '%';
+        };
+        const fallo = (msg) => {
+            input.disabled = false;
+            pg.style.display = 'none';
+            showToast('❌ ' + msg, 'error');
+        };
+        xhr.onerror = () => fallo('No se pudo subir: revisa tu conexión');
+        xhr.onload = () => {
+            let r = {};
+            try { r = JSON.parse(xhr.responseText); } catch (e) {}
+            if (xhr.status >= 200 && xhr.status < 300 && r.secure_url) {
+                // Se entrega en un formato que cualquier navegador muestra (HEIC, TIFF, AVIF, etc.)
+                const url = r.secure_url.replace('/upload/', '/upload/f_auto,q_auto,w_600,c_limit/');
+                document.getElementById('logo').value = url;
+                input.disabled = false;
+                barra.style.width = '100%';
+                texto.textContent = '✅ Subida. El enlace ya está en el campo del logo; toca 💾 Guardar.';
+                const im = document.createElement('img'); im.src = url; im.style.cssText = 'max-width:120px;max-height:120px;border-radius:50%;margin-top:6px;display:block;'; prev.appendChild(im);
+                showToast('✅ Imagen subida a Cloudinary');
+            } else {
+                fallo('Cloudinary: ' + ((r.error && r.error.message) || ('error ' + xhr.status)));
+            }
+        };
+        xhr.send(fd);
+    }
+
+    function limpiarSubida() {
+        const f = document.getElementById('archivoAnuncio'); if (f) f.value = '';
+        const pg = document.getElementById('subirProgreso'); if (pg) pg.style.display = 'none';
+        const pv = document.getElementById('subirPreview'); if (pv) pv.innerHTML = '';
+    }
+
+    function subirACloudinary(input) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        const cfg = getCloudinaryCfg();
+        if (!cfg.cloud || !cfg.preset) {
+            input.value = '';
+            return showToast('⚠️ Primero configura Cloudinary en ☁️ Cloudinary', 'error');
+        }
+        const pg = document.getElementById('subirProgreso');
+        const barra = document.getElementById('subirBarra');
+        const texto = document.getElementById('subirTexto');
+        const prev = document.getElementById('subirPreview');
+        pg.style.display = 'block'; barra.style.width = '0%'; texto.textContent = 'Subiendo ' + file.name + '…'; prev.innerHTML = '';
+        input.disabled = true;
+
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('upload_preset', cfg.preset);
+        if (cfg.carpeta) fd.append('folder', cfg.carpeta);
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', 'https://api.cloudinary.com/v1_1/' + encodeURIComponent(cfg.cloud) + '/auto/upload');
+        xhr.upload.onprogress = (e) => {
+            if (!e.lengthComputable) return;
+            const pct = Math.round(e.loaded / e.total * 100);
+            barra.style.width = pct + '%';
+            texto.textContent = 'Subiendo… ' + pct + '%';
+        };
+        const fallo = (msg) => {
+            input.disabled = false;
+            pg.style.display = 'none';
+            showToast('❌ ' + msg, 'error');
+        };
+        xhr.onerror = () => fallo('No se pudo subir: revisa tu conexión');
+        xhr.onload = () => {
+            let r = {};
+            try { r = JSON.parse(xhr.responseText); } catch (e) {}
+            if (xhr.status >= 200 && xhr.status < 300 && r.secure_url) {
+                const tipo = r.resource_type === 'video' ? 'video' : 'image';
+                const url = entregaCloudinary(r.secure_url, tipo);
+                document.getElementById('stream1').value = url;
+                input.disabled = false;
+                barra.style.width = '100%';
+                texto.textContent = '✅ Subido. Enlace listo; toca 💾 Guardar para publicar el anuncio.';
+                if (tipo === 'video') {
+                    const v = document.createElement('video'); v.src = url; v.controls = true; v.muted = true; v.playsInline = true; prev.appendChild(v);
+                } else {
+                    const im = document.createElement('img'); im.src = url; prev.appendChild(im);
+                }
+                showToast('✅ Subido a Cloudinary');
+            } else {
+                fallo('Cloudinary: ' + ((r.error && r.error.message) || ('error ' + xhr.status)));
+            }
+        };
+        xhr.send(fd);
     }
 
     // ============================================
@@ -3141,6 +4572,16 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         });
     }
 
+    function cargarTiposSeccion() {
+        const sel = document.getElementById('nsTipo');
+        if (!sel || sel.options.length) return;
+        Object.keys(TIPOS_SECCION).forEach(t => {
+            const o = document.createElement('option');
+            o.value = t; o.textContent = TIPOS_SECCION[t].nombre;
+            sel.appendChild(o);
+        });
+    }
+
     function refrescarTrasCambioSecciones() {
         construirSeccionesPersonalizadas();
         aplicarSeccionesGuardado();
@@ -3148,6 +4589,72 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         updateAllReactionCounts();
         cargarFormSecciones();
         if (isAdmin) mostrarTodosElementos();
+    }
+
+    async function crearSeccionNueva() {
+        const tipo = document.getElementById('nsTipo').value;
+        const menu = document.getElementById('nsMenu').value.trim();
+        let titulo = document.getElementById('nsTitulo').value.trim();
+        if (!TIPOS_SECCION[tipo]) return showToast('⚠️ Elige el tipo de sección', 'error');
+        if (!menu) return showToast('⚠️ Escribe el nombre del botón del menú', 'error');
+        if (!titulo) titulo = menu;
+        const id = 'custom_' + Date.now();
+        const c = { tipo: tipo, menu: menu, titulo: titulo };
+        if (firebaseInitialized) {
+            try { await database.ref('contenido/seccionesPersonalizadas/' + id).set(c); }
+            catch (error) {
+                console.error('Error creando la sección:', error);
+                return showToast('❌ Error: ' + (error.message || error.code || 'desconocido'), 'error');
+            }
+        } else {
+            storage.seccionesPersonalizadas = storage.seccionesPersonalizadas || {};
+            storage.seccionesPersonalizadas[id] = c;
+            localStorage.setItem('tv_sfc_data', JSON.stringify(storage));
+        }
+        storage.seccionesPersonalizadas = storage.seccionesPersonalizadas || {};
+        storage.seccionesPersonalizadas[id] = c;
+        document.getElementById('nsMenu').value = '';
+        document.getElementById('nsTitulo').value = '';
+        refrescarTrasCambioSecciones();
+        showToast('✅ Sección creada: ' + titulo);
+    }
+
+    async function eliminarSeccion(id) {
+        const custom = storage.seccionesPersonalizadas && storage.seccionesPersonalizadas[id];
+        if (custom) {
+            if (!confirm('¿Eliminar la sección "' + (custom.titulo || custom.menu) + '" y todo su contenido? No se puede deshacer.')) return;
+            if (firebaseInitialized) {
+                try {
+                    await database.ref('contenido').update({
+                        ['seccionesPersonalizadas/' + id]: null,
+                        [id]: null,
+                        ['ordenConfig/' + id]: null,
+                        ['seccionesConfig/' + id]: null
+                    });
+                } catch (error) {
+                    console.error('Error eliminando la sección:', error);
+                    return showToast('❌ Error: ' + (error.message || error.code || 'desconocido'), 'error');
+                }
+            }
+            delete storage.seccionesPersonalizadas[id];
+            delete storage[id];
+            if (storage.ordenConfig) delete storage.ordenConfig[id];
+            if (storage.seccionesConfig) delete storage.seccionesConfig[id];
+            if (!firebaseInitialized) localStorage.setItem('tv_sfc_data', JSON.stringify(storage));
+            refrescarTrasCambioSecciones();
+            return showToast('🗑️ Sección eliminada');
+        }
+        // Sección original: se quita del menú y de las listas de contenido; se puede restaurar
+        if (!confirm('¿Eliminar esta sección? Desaparece del menú y de Agregar/Gestionar Contenido. Su contenido se conserva y puedes restaurarla cuando quieras.')) return;
+        const cfg = leerFormSecciones();
+        cfg[id] = { ...(cfg[id] || {}), eliminada: true };
+        persistirSecciones(cfg, '🗑️ Sección eliminada');
+    }
+
+    function restaurarSeccion(id) {
+        const cfg = leerFormSecciones();
+        if (cfg[id]) { delete cfg[id].eliminada; if (!Object.keys(cfg[id]).length) delete cfg[id]; }
+        persistirSecciones(cfg, '↩️ Sección restaurada');
     }
 
     // ============================================
@@ -3194,12 +4701,6 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
             const t = document.getElementById('iosInstalar');
             if (t) t.style.display = 'block';
         }
-    }
-
-    if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-            navigator.serviceWorker.register('/sw.js').catch(err => console.warn('SW no registrado:', err));
-        });
     }
 
     // Dirección del proxy. Con Cloudflare Workers: 'https://tv-sfc-proxy.TU-USUARIO.workers.dev/'
@@ -3613,6 +5114,53 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         toast.innerHTML = `<span>${type === 'error' ? '❌' : '✅'}</span> ${msg}`;
         container.appendChild(toast);
         setTimeout(() => toast.remove(), 3500);
+    }
+    async function sha256(message) {
+        const msgBuffer = new TextEncoder().encode(message);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+        return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function attemptLogin() {
+        const email = document.getElementById("adminEmailInput").value.trim();
+        const pass = document.getElementById("adminPassInput").value;
+
+        if (firebaseInitialized) {
+            // Login real contra Firebase Authentication.
+            // El usuario admin debe existir en Firebase Console > Authentication > Users.
+            firebase.auth().signInWithEmailAndPassword(email, pass)
+                .then(() => {
+                    isAdmin = true;
+                    document.getElementById("loginModal").style.display = "none";
+                    document.getElementById("adminPanel").style.display = "block"; cargarFormContacto(); cargarFormTema(); cargarFormLogo(); cargarFormInicio(); cargarFormSecciones(); cargarFormCloudinary();
+                    showToast("✅ Acceso Concedido");
+                })
+                .catch((error) => {
+                    console.error('Error de autenticación:', error);
+                    showToast("❌ Correo o contraseña incorrectos", "error");
+                });
+        } else {
+            // Sin conexión a Firebase: se permite el modo local con la contraseña de respaldo.
+            sha256(pass).then(hash => {
+                if (hash === PASS_HASH) {
+                    isAdmin = true;
+                    document.getElementById("loginModal").style.display = "none";
+                    document.getElementById("adminPanel").style.display = "block"; cargarFormContacto(); cargarFormTema(); cargarFormLogo(); cargarFormInicio(); cargarFormSecciones(); cargarFormCloudinary();
+                    showToast("✅ Acceso Concedido (modo local)");
+                } else showToast("❌ Contraseña Incorrecta", "error");
+            });
+        }
+    }
+    function openLogin() { 
+        if (isAdmin) {
+            document.getElementById("adminPanel").style.display = "block"; cargarFormContacto(); cargarFormTema(); cargarFormLogo(); cargarFormInicio(); cargarFormSecciones(); cargarFormCloudinary();
+        } else {
+            document.getElementById("loginModal").style.display = "flex";
+        }
+    }
+    function cerrarSesion() {
+        isAdmin = false;
+        document.getElementById("adminPanel").style.display = "none";
+        if (firebaseInitialized) firebase.auth().signOut();
     }
     function compartirApp() {
         if (navigator.share) navigator.share({ title: 'TV SFC LA UNION', text: 'Mira TV SFC LA UNION', url: window.location.href });
@@ -5203,6 +6751,129 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 })();
 </script>
 
+<script>
+// ============================================================
+//  APP DEL ADMINISTRADOR (separada de la página pública)
+//  Usa la MISMA base de datos Firebase que la página, por eso
+//  todo lo que guardes aquí aparece solo en la página pública.
+// ============================================================
+const SITE_URL = 'https://tvsfclaunion.pages.dev/';   // <- dirección de tu página pública (botón "Ver página")
+
+// Cuentas que pueden administrar. Debe coincidir con las reglas de la Realtime Database
+// (auth.token.email === '...'). Si agregas otro administrador, agrégalo aquí y en las reglas.
+const ADMIN_EMAILS = ['launiontvsfc@gmail.com'];
+
+function esAdminPermitido(u) {
+    return !!(u && u.email && ADMIN_EMAILS.indexOf(String(u.email).toLowerCase()) !== -1);
+}
+
+let _datosListos = null;
+function esperarDatos() {
+    // Espera a que lleguen los datos actuales de Firebase antes de abrir el panel,
+    // para que los formularios nunca se llenen con valores por defecto y los pisen al guardar.
+    if (_datosListos) return _datosListos;
+    _datosListos = new Promise(function (resolve) {
+        let t = 0;
+        const iv = setInterval(function () {
+            if (firebaseInitialized) {
+                clearInterval(iv);
+                database.ref('contenido').once('value').then(function () { setTimeout(resolve, 60); }, function () { resolve(); });
+            } else if (++t > 100) { clearInterval(iv); resolve(); }
+        }, 100);
+    });
+    return _datosListos;
+}
+
+function mostrarLoginAdmin() {
+    isAdmin = false;
+    document.getElementById('adminPanel').style.display = 'none';
+    document.getElementById('loginModal').style.display = 'flex';
+}
+
+function abrirPanelAdmin() {
+    isAdmin = true;
+    document.getElementById('loginModal').style.display = 'none';
+    document.getElementById('adminPanel').style.display = 'block';
+    cargarFormContacto(); cargarFormTema(); cargarFormLogo(); cargarFormInicio(); cargarFormSecciones(); cargarFormCloudinary();
+}
+
+// Cuenta que inició sesión pero no es administradora: se cierra la sesión
+function rechazarCuenta(u) {
+    isAdmin = false;
+    try { firebase.auth().signOut(); } catch (e) {}
+    mostrarLoginAdmin();
+    showToast('⛔ ' + ((u && u.email) || 'Esa cuenta') + ' no tiene permiso de administrador', 'error');
+}
+
+// Después de iniciar sesión (correo o Google): comprueba la cuenta y abre el panel
+function entrarComoAdmin(u) {
+    if (!esAdminPermitido(u)) { rechazarCuenta(u); return Promise.resolve(false); }
+    showToast('⏳ Cargando datos…');
+    return esperarDatos().then(function () { abrirPanelAdmin(); showToast('✅ Acceso Concedido'); return true; });
+}
+
+function attemptLogin() {
+    const email = document.getElementById('adminEmailInput').value.trim();
+    const pass = document.getElementById('adminPassInput').value;
+    if (!firebaseInitialized) { showToast('⚠️ Sin conexión con Firebase: no se puede administrar', 'error'); return; }
+    firebase.auth().signInWithEmailAndPassword(email, pass)
+        .then(function (cred) { return entrarComoAdmin((cred && cred.user) || firebase.auth().currentUser); })
+        .catch(function (error) {
+            console.error('Error de autenticación:', error);
+            showToast('❌ Correo o contraseña incorrectos', 'error');
+        });
+}
+
+// Inicio de sesión con la cuenta de Google (Gmail)
+function loginGoogle() {
+    if (!firebaseInitialized) { showToast('⚠️ Sin conexión con Firebase: no se puede administrar', 'error'); return; }
+    const prov = new firebase.auth.GoogleAuthProvider();
+    prov.setCustomParameters({ prompt: 'select_account' });
+    firebase.auth().signInWithPopup(prov)
+        .then(function (cred) { return entrarComoAdmin((cred && cred.user) || firebase.auth().currentUser); })
+        .catch(function (error) {
+            const c = (error && error.code) || '';
+            console.error('Error con Google:', error);
+            if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return;
+            if (c === 'auth/popup-blocked') showToast('⚠️ El navegador bloqueó la ventana de Google: permite las ventanas emergentes', 'error');
+            else if (c === 'auth/unauthorized-domain') showToast('⚠️ Falta agregar este dominio en Firebase > Authentication > Configuración > Dominios autorizados', 'error');
+            else if (c === 'auth/operation-not-allowed') showToast('⚠️ Activa Google en Firebase > Authentication > Método de acceso', 'error');
+            else showToast('❌ No se pudo iniciar sesión con Google', 'error');
+        });
+}
+
+function openLogin() { if (isAdmin) abrirPanelAdmin(); else mostrarLoginAdmin(); }
+
+function cerrarSesion() {
+    isAdmin = false;
+    document.getElementById('adminPanel').style.display = 'none';
+    if (firebaseInitialized) firebase.auth().signOut();
+    mostrarLoginAdmin();
+}
+
+// "Ver página": abre la página pública en otra pestaña
+function ocultarPanel() { window.open(SITE_URL, '_blank'); }
+
+// Sesión recordada: si ya iniciaste sesión antes, entra directo al panel
+(function iniciarAuthAdmin() {
+    mostrarLoginAdmin();
+    let t = 0;
+    const iv = setInterval(function () {
+        if (firebaseInitialized) {
+            clearInterval(iv);
+            firebase.auth().onAuthStateChanged(function (u) {
+                if (u) {
+                    if (!esAdminPermitido(u)) { rechazarCuenta(u); return; }
+                    esperarDatos().then(abrirPanelAdmin);
+                } else mostrarLoginAdmin();
+            });
+        } else if (++t > 100) {
+            clearInterval(iv);
+            showToast('⚠️ No se pudo conectar con Firebase', 'error');
+        }
+    }, 100);
+})();
+</script>
 <!-- ===== Iconos de secciones y títulos (no cambia los del reproductor) ===== -->
 <style>
     img.sec-ico { width: 1.7em; height: 1.7em; object-fit: contain; vertical-align: -0.5em; margin-right: 0.35em; display: inline-block; flex: 0 0 auto; }
@@ -5275,6 +6946,93 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         } catch (e) { if (++intentos < 40) setTimeout(escuchar, 500); }
     })();
     window.__iconos = { url: url, local: local, codigo: codigo, cfg: function () { return cfg; } };
+})();
+</script>
+<script>
+(function () {
+    var I = window.__iconos, abierta = null;
+    var ref = document.getElementById('cldNombre').closest('.admin-sec');
+    var box = document.createElement('div');
+    box.className = 'admin-sec';
+    box.innerHTML = '<div class="admin-sec-head" onclick="toggleAdminSec(this)"><h3>Iconos de las secciones</h3><span class="admin-sec-arrow">▾</span></div><div class="admin-sec-body">' +
+        '<label>Estilo de los iconos por defecto</label><select class="admin-select" id="icEstilo"><option value="n">Navideños (con gorro)</option><option value="s">Normales</option></select><div id="icLista"></div></div>';
+    ref.parentNode.insertBefore(box, ref);
+    var sel = box.querySelector('#icEstilo'), lista = box.querySelector('#icLista');
+
+    async function guardar(id, valor) {
+        try {
+            var r = firebase.database().ref('contenido/seccionesIconos/' + id);
+            if (valor) await r.set(valor); else await r.remove();
+            showToast('✅ Icono guardado');
+        } catch (e) { showToast('❌ Error: ' + (e.message || e.code), 'error'); }
+    }
+    sel.onchange = function () { guardar('_estilo', sel.value); };
+
+    function subir(id, input) {
+        var file = input.files && input.files[0]; if (!file) return;
+        var c = getCloudinaryCfg();
+        if (!c.cloud || !c.preset) { input.value = ''; return showToast('⚠️ Primero configura Cloudinary', 'error'); }
+        var fd = new FormData();
+        fd.append('file', file); fd.append('upload_preset', c.preset);
+        if (c.carpeta) fd.append('folder', c.carpeta);
+        input.disabled = true; showToast('Subiendo icono…');
+        fetch('https://api.cloudinary.com/v1_1/' + encodeURIComponent(c.cloud) + '/image/upload', { method: 'POST', body: fd })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d.secure_url) throw new Error((d.error && d.error.message) || 'No se pudo subir');
+                return guardar(id, d.secure_url.replace('/upload/', '/upload/f_auto,q_auto,w_192,c_limit/'));
+            })
+            .catch(function (e) { showToast('❌ ' + e.message, 'error'); })
+            .finally(function () { input.disabled = false; input.value = ''; });
+    }
+
+    function editor(id) {
+        var d = document.createElement('div');
+        var g = document.createElement('div'); g.className = 'ic-panel';
+        ['n', 's'].forEach(function (p) {
+            for (var k = 0; k < 35; k++) (function (c) {
+                var b = document.createElement('button'); b.type = 'button';
+                var im = document.createElement('img'); im.loading = 'lazy'; im.src = I.local(c); im.alt = 'Icono ' + c;
+                b.appendChild(im); b.onclick = function () { guardar(id, c); };
+                g.appendChild(b);
+            })(I.codigo(p, k));
+        });
+        var link = document.createElement('input'); link.className = 'admin-input'; link.placeholder = 'Pega el enlace de una imagen (https://…)';
+        var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn'; ok.textContent = 'Usar enlace'; ok.style.width = '100%';
+        ok.onclick = function () {
+            var v = link.value.trim();
+            if (!/^https?:\/\//i.test(v)) return showToast('⚠️ El enlace debe empezar con https://', 'error');
+            guardar(id, v);
+        };
+        var lab = document.createElement('label'); lab.className = 'subir-label'; lab.textContent = 'Subir imagen (se guarda en Cloudinary)';
+        var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*,.heic,.heif,.avif,.tif,.tiff,.bmp,.svg,.webp,.ico';
+        f.onchange = function () { subir(id, f); }; lab.appendChild(f);
+        var q = document.createElement('button'); q.type = 'button'; q.className = 'btn'; q.textContent = 'Volver al icono por defecto';
+        q.style.cssText = 'width:100%; background:#64748b; color:#fff;';
+        q.onclick = function () { guardar(id, null); };
+        d.append(g, link, ok, lab, q);
+        return d;
+    }
+
+    function pintar() {
+        sel.value = I.cfg()._estilo === 's' ? 's' : 'n';
+        lista.innerHTML = '';
+        document.querySelectorAll('.topbar-link[data-target]').forEach(function (btn) {
+            var id = btn.dataset.target;
+            var fila = document.createElement('div'); fila.className = 'ic-fila';
+            var cab = document.createElement('div'); cab.className = 'ic-cab';
+            var im = document.createElement('img'); im.src = I.url(id); im.alt = '';
+            var n = document.createElement('span'); n.textContent = btn.textContent.trim();
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = abierta === id ? 'Cerrar' : 'Cambiar';
+            b.onclick = function () { abierta = abierta === id ? null : id; pintar(); };
+            cab.append(im, n, b); fila.appendChild(cab);
+            if (abierta === id) fila.appendChild(editor(id));
+            lista.appendChild(fila);
+        });
+    }
+    window.__pintarIconos = pintar;
+    box.querySelector('.admin-sec-head').addEventListener('click', pintar);
+    pintar();
 })();
 </script>
 </body>
