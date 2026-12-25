@@ -1,6 +1,6 @@
 // Service worker de TV SFC LA UNION
 // Solo guarda la "carcasa" de la app. NO toca streams, Firebase ni /api/proxy.
-const CACHE = 'tvsfc-v26';
+const CACHE = 'tvsfc-v28';
 const SHELL = ['/', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
