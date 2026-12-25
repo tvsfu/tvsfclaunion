@@ -5203,7 +5203,7 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 })();
 </script>
 
-<!-- ===== Iconos de secciones y títulos (no cambia los del reproductor) ===== -->
+<!-- ===== Iconos de las secciones (solo menú) (no cambia los del reproductor) ===== -->
 <style>
     img.sec-ico { width: 1.7em; height: 1.7em; object-fit: contain; vertical-align: -0.5em; margin-right: 0.35em; display: inline-block; flex: 0 0 auto; }
     .topbar-link img.sec-ico { width: 30px; height: 30px; vertical-align: middle; }
@@ -5242,8 +5242,6 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         pend = false;
         document.querySelectorAll('.topbar-link[data-target]').forEach(function (b) {
             var id = b.dataset.target; poner(b, id);
-            var s = document.getElementById(id), h = s && s.querySelector('h2');
-            if (h) poner(h, id);
         });
     }
     function programar() { if (!pend) { pend = true; requestAnimationFrame(aplicar); } }
