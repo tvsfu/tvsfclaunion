@@ -4964,7 +4964,7 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
     function toast(t) { try { if (typeof showToast === 'function') showToast(t); } catch (e) {} }
 
     // ---------- 1) Emojis -> íconos ----------
-    var SEL = '.topbar-link, .card h2, .live-badge, .fit-btn, .btn, button.btn, .admin-sec-head h3';
+    var SEL = '.topbar-link, .live-badge, .fit-btn, .btn, button.btn, .admin-sec-head h3';
     var RE = /^\s*((?:[\u2600-\u27BF\u2B00-\u2BFF\u23E9-\u23FA]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDFFF])[\uFE0F\u200D]*)/;
     function emojiANodo(e) {
         var clave = e.replace(/[\uFE0F\u200D]/g, '');
@@ -5259,6 +5259,29 @@ html { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
         } catch (e) { if (++intentos < 40) setTimeout(escuchar, 500); }
     })();
     window.__iconos = { url: url, cfg: function () { return cfg; } };
+})();
+</script>
+<!-- ===== Emojis de los títulos a color ===== -->
+<style>.card h2 span.emo { -webkit-text-fill-color: initial; color: #fff; background: none; text-shadow: none; font-family: "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; }</style>
+<script>
+(function () {
+    var RE = /((?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*(?:\u200D\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*)*))/u;
+    function aplicar() {
+        document.querySelectorAll('.card h2').forEach(function (h) {
+            Array.from(h.childNodes).forEach(function (n) {
+                if (n.nodeType !== 3 || !RE.test(n.nodeValue)) return;
+                var f = document.createDocumentFragment();
+                n.nodeValue.split(RE).forEach(function (t, i) {
+                    if (!t) return;
+                    if (i % 2) { var s = document.createElement('span'); s.className = 'emo'; s.textContent = t; f.appendChild(s); }
+                    else f.appendChild(document.createTextNode(t));
+                });
+                h.replaceChild(f, n);
+            });
+        });
+    }
+    aplicar();
+    new MutationObserver(aplicar).observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
 </script>
 </body>
